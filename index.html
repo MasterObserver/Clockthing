@@ -6,13 +6,19 @@
     GitHub   https://github.com/MasterObserver/Clockthing  (index.html)
     Website  ~/Sites/adamslechta-site/site/clockthing/index.html
   Bump VERSION below when you change anything.
+
+  Two views:
+    Desktop view  wide screens, and phones held sideways
+    Phone view    phones held upright, or any window narrower than 769px and taller than wide.
+                  Stacked digits, its own sizes, its own motion setting (off by default),
+                  a workday progress bar and keep-screen-awake.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Clockthing | Free customizable work clock</title>
-<meta name="description" content="Clockthing: a free, customizable clock for your second monitor. Counts down to quitting time, lunch and your own events. Runs in your browser. Made by Adam Slechta.">
+<meta name="description" content="Clockthing: a free, customizable clock for your second monitor or your phone. Counts down to quitting time, lunch and your own events. Runs in your browser. Made by Adam Slechta.">
 <meta property="og:title" content="Clockthing | Free customizable work clock">
 <meta property="og:description" content="Countdown to quitting time, lunch and your own events. Free, runs in your browser.">
 <meta property="og:url" content="https://adamslechta.com/clockthing/">
@@ -22,6 +28,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clockthing">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121212'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23ffff00' stroke-width='5'/%3E%3Cpath d='M32 19v13l9 6' fill='none' stroke='%23ffff00' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -29,25 +36,32 @@
   --font: monospace; --weight: normal; --style: normal;
   --clock: 8rem; --count: 5rem; --msg: 3rem; --day: 2rem; --gap: 1.5vh;
   --p-clock: 16rem; --p-msg: 2.2vh; --p-top: 4vh; --p-bot: 10vh; --p-gap: 1.5vh;
-  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --line: color-mix(in srgb, var(--fg) 14%, transparent);
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --line: color-mix(in srgb, var(--fg) 12%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 6%, transparent);
   --dim: color-mix(in srgb, var(--fg) 45%, transparent);
+  --mid: color-mix(in srgb, var(--fg) 72%, transparent);
+  --panel: color-mix(in srgb, var(--bg) 70%, transparent);
+  --panel-w: 340px; --sheet-h: 46vh;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body {
   background: var(--bg); color: var(--fg);
   font-family: var(--font); font-weight: var(--weight); font-style: var(--style);
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   transition: opacity 2s;
 }
 body.idle { cursor: none; }
 body.dimmed { opacity: .3; }
 button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
 
 /* ---------- Display ---------- */
-#stage { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage { position: fixed; inset: 0; overflow: hidden; }
 #face {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max-content;
+  transition: transform .3s ease, scale .3s ease, left .3s ease, top .3s ease;
   display: flex; flex-direction: column; align-items: center; gap: var(--gap);
   text-align: center; line-height: 1; font-variant-numeric: tabular-nums;
   will-change: transform;
@@ -58,12 +72,12 @@ button, input, select { font: inherit; color: inherit; }
 #days .today { color: var(--fg); font-weight: bold; }
 #time { font-size: var(--clock); white-space: nowrap; }
 #time .ampm { font-size: .4em; margin-left: .25em; color: var(--dim); }
-#stack { display: none; }
+#stack, #bar { display: none; }
 .count { font-size: var(--count); color: var(--accent); }
 .label { font-size: var(--msg); color: var(--accent); max-width: 90vw; }
 #lunch { font-size: calc(var(--msg) * .7); color: var(--accent); letter-spacing: .1em; }
 
-/* Phones held upright: stacked digits */
+/* Phone view: stacked digits */
 body.portrait #time, body.portrait #days { display: none; }
 body.portrait #stack {
   display: flex; flex-direction: column; align-items: center;
@@ -73,8 +87,16 @@ body.portrait #face { gap: var(--p-gap); padding: var(--p-top) 0 var(--p-bot); }
 body.portrait #date { font-size: calc(var(--p-msg) * 1.2); }
 body.portrait .count { font-size: calc(var(--p-msg) * 1.5); }
 body.portrait .label, body.portrait #lunch { font-size: var(--p-msg); }
+body.portrait.show-bar #bar:not(:empty) {
+  display: block; width: 60vw; height: 3px; background: var(--soft); border-radius: 2px; overflow: hidden;
+}
+#bar i { display: block; height: 100%; background: var(--accent); }
 
-/* Anti burn-in */
+/* Settings open: move the clock out from under the panel */
+body.menu-open:not(.portrait) #face { left: calc(50% + min(var(--panel-w), 100vw) / 2); }
+body.menu-open.portrait #face { top: max(56px, env(safe-area-inset-top)); translate: -50% 0; padding-top: 0; padding-bottom: 0; transform-origin: top center; }
+
+/* Motion (anti burn-in) */
 @keyframes drift {
   0%, 100% { transform: translate(0, 0); }
   25% { transform: translate(var(--amp), calc(var(--amp) * -.6)); }
@@ -83,7 +105,7 @@ body.portrait .label, body.portrait #lunch { font-size: var(--p-msg); }
 }
 body.drift #face { animation: drift var(--dur) ease-in-out infinite; }
 
-/* ---------- Chrome (icons + menu) ---------- */
+/* ---------- Corner buttons ---------- */
 .icon {
   position: fixed; top: max(12px, env(safe-area-inset-top)); z-index: 20;
   width: 40px; height: 40px; display: grid; place-items: center;
@@ -91,106 +113,168 @@ body.drift #face { animation: drift var(--dur) ease-in-out infinite; }
   transition: opacity .4s;
 }
 .icon:hover, .icon:focus-visible { opacity: 1; }
-.icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+.icon svg { width: 20px; height: 20px; }
 #menuBtn { left: 12px; }
 #fsBtn { right: 12px; }
 body.idle .icon { opacity: 0; pointer-events: none; }
+body.menu-open #menuBtn { opacity: 0; pointer-events: none; }
+svg.i { stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---------- Settings panel ---------- */
 #menu {
-  position: fixed; inset: 0 auto 0 0; z-index: 10; width: min(320px, 100vw);
-  padding: 64px 24px 24px; overflow-y: auto;
-  background: color-mix(in srgb, var(--bg) 94%, var(--fg));
-  border-right: 1px solid var(--line);
-  font: 13px/1.4 var(--ui); color: var(--fg);
-  transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s;
+  position: fixed; z-index: 30; display: flex; flex-direction: column;
+  inset: 0 auto 0 0; width: min(var(--panel-w), 100vw);
+  background: var(--panel); border-right: 1px solid var(--line);
+  font: 14px/1.4 var(--ui); color: var(--fg); font-style: normal; font-weight: normal;
+  transform: translateX(-100%); visibility: hidden;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s;
 }
-body.menu-open #menu { transform: none; visibility: visible; transition: transform .25s ease; }
-body.menu-open .icon { opacity: .8; pointer-events: auto; }
+body.menu-open #menu { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
 
-#menu details { border-top: 1px solid var(--line); }
-#menu summary {
-  list-style: none; cursor: pointer; padding: 14px 0;
-  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim);
-  display: flex; justify-content: space-between;
+body.portrait #menu {
+  inset: auto 0 0 0; width: 100%; height: var(--sheet-h);
+  border-right: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+  transform: translateY(100%);
 }
-#menu summary::-webkit-details-marker { display: none; }
-#menu summary::after { content: "+"; }
-#menu details[open] summary::after { content: "\2013"; }
-#menu summary:hover { color: var(--fg); }
-#menu .body { display: grid; gap: 10px; padding-bottom: 18px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
-.row > span { color: color-mix(in srgb, var(--fg) 75%, transparent); }
-.note { color: var(--dim); font-size: 12px; }
+body.portrait.menu-open #menu { transform: none; }
+.grip { display: none; }
+body.portrait .grip { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 8px auto 0; }
 
-#menu input[type=text], #menu input[type=time], #menu select {
-  background: transparent; border: 0; border-bottom: 1px solid var(--line);
-  padding: 3px 0; outline: none; color-scheme: dark;
+.head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
+.head b { font-weight: 600; letter-spacing: .01em; }
+.badge {
+  font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px;
 }
-#menu input[type=text] { width: 100%; }
-#menu select { max-width: 150px; cursor: pointer; }
-#menu select option { background: var(--bg); color: var(--fg); }
-#menu input:focus, #menu select:focus { border-bottom-color: var(--accent); }
-#menu input[type=checkbox] {
-  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin: 0; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 2px; background: transparent;
+.close {
+  margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 8px; color: var(--mid); cursor: pointer;
 }
-#menu input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
-#menu input[type=checkbox]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
-#menu input::-webkit-calendar-picker-indicator { opacity: .4; cursor: pointer; }
-#menu input[type=range] {
-  -webkit-appearance: none; appearance: none; width: 140px; height: 16px; background: transparent; cursor: pointer;
-}
-#menu input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--line); }
-#menu input[type=range]::-moz-range-track { height: 1px; background: var(--line); }
-#menu input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--accent); border: 0;
-}
-#menu input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 0; }
-#menu input[type=color] {
-  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border: 1px solid var(--line);
-  border-radius: 50%; padding: 0; background: none; cursor: pointer; overflow: hidden;
-}
-#menu input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-#menu input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
-#menu input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+.close:hover { background: var(--soft); color: var(--fg); }
+.close svg { width: 18px; height: 18px; }
+body.portrait .head { padding-top: 8px; }
 
-.link {
-  background: none; border: 0; padding: 0; cursor: pointer; color: var(--dim);
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line);
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 12px 12px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 0 6px;
+  background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--dim); font-size: 11px;
 }
-.link:hover { color: var(--fg); }
-.links { display: flex; gap: 16px; }
+.tabs button svg { width: 20px; height: 20px; }
+.tabs button:hover { color: var(--fg); background: var(--soft); }
+.tabs button[aria-selected=true] { color: var(--accent); background: var(--soft); }
 
-#newEvent { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
-#newEvent button { background: none; border: 1px solid var(--line); padding: 2px 10px; cursor: pointer; border-radius: 2px; }
-#newEvent button:hover { border-color: var(--accent); color: var(--accent); }
-#dayPick { display: flex; justify-content: space-between; }
+.pane { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 20px; }
+.pane section { display: grid; gap: 2px; }
+.pane h3 { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 18px 0 6px; }
+.pane h3:first-child { padding-top: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.row + .row { border-top: 1px solid var(--soft); }
+.row > span:first-child { color: var(--mid); }
+.note { color: var(--dim); font-size: 12px; padding: 4px 0; }
+
+.pane input[type=text], .pane input[type=time], .pane select {
+  background: var(--soft); border: 1px solid transparent; border-radius: 8px;
+  padding: 6px 10px; outline: none; color-scheme: dark; min-height: 32px;
+}
+.pane input[type=text] { width: 100%; }
+.pane select { max-width: 170px; cursor: pointer; }
+.pane select option { background: var(--bg); color: var(--fg); }
+.pane input:focus-visible, .pane select:focus-visible { border-color: var(--accent); }
+.pane input::-webkit-calendar-picker-indicator { opacity: .4; cursor: pointer; }
+
+/* Switch */
+.pane input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; cursor: pointer;
+  width: 38px; height: 22px; border-radius: 11px; background: var(--line); transition: background .2s;
+}
+.pane input[type=checkbox]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--fg); transition: transform .2s;
+}
+.pane input[type=checkbox]:checked { background: var(--accent); }
+.pane input[type=checkbox]:checked::after { transform: translateX(16px); background: var(--bg); }
+.pane input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Slider with readout */
+.slide { display: flex; align-items: center; gap: 10px; }
+.slide output { width: 30px; text-align: right; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pane input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 140px; height: 22px; background: transparent; cursor: pointer;
+}
+.pane input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.pane input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.pane input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 0;
+}
+.pane input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 0; }
+
+/* Segmented control */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--soft); border-radius: 10px; margin: 6px 0; }
+.seg button { background: none; border: 0; border-radius: 8px; padding: 7px 0; font-size: 12px; color: var(--mid); cursor: pointer; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-checked=true] { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+/* Colors */
+.swatches { display: flex; gap: 8px; align-items: center; }
+.swatches button, .pane input[type=color] {
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); padding: 0; cursor: pointer; flex: none;
+}
+.swatches button[aria-pressed=true] { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pane input[type=color] { -webkit-appearance: none; appearance: none; background: none; overflow: hidden; }
+.swatches input[type=color] { background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); border: 0; }
+.swatches input[type=color]::-webkit-color-swatch { opacity: 0; }
+.swatches input[type=color]::-moz-color-swatch { opacity: 0; }
+.swatches input.on { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pane input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.pane input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.pane input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+
+/* Buttons */
+.btn {
+  background: var(--soft); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; color: var(--fg); min-height: 32px;
+}
+.btn:hover { background: var(--line); }
+.btn.primary { background: var(--accent); color: var(--bg); font-weight: 600; }
+.btns { display: flex; gap: 8px; padding-top: 10px; }
+
+/* Events */
+#newEvent { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-top: 6px; }
+#dayPick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px 0 4px; }
 #dayPick button {
-  width: 28px; height: 24px; background: none; border: 0; cursor: pointer; color: var(--dim);
-  border-bottom: 1px solid transparent;
+  height: 32px; border-radius: 8px; background: var(--soft); border: 0; cursor: pointer; color: var(--dim); font-size: 12px;
 }
-#dayPick button[aria-pressed=true] { color: var(--accent); border-bottom-color: var(--accent); }
-#events { list-style: none; display: grid; gap: 6px; }
-#events li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; }
+#dayPick button[aria-pressed=true] { background: var(--accent); color: var(--bg); font-weight: 600; }
+#addEvent { width: 100%; margin-top: 4px; }
+#events { list-style: none; display: grid; }
+#events li { display: grid; grid-template-columns: 1fr auto auto 28px; gap: 10px; align-items: center; min-height: 40px; }
+#events li + li { border-top: 1px solid var(--soft); }
 #events li strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#events li span { color: var(--dim); font-variant-numeric: tabular-nums; }
-#events li button { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 15px; line-height: 1; }
-#events li button:hover { color: var(--fg); }
+#events li span { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+#events li button { width: 28px; height: 28px; border-radius: 8px; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 16px; }
+#events li button:hover { background: var(--soft); color: var(--fg); }
+#events:empty::after { content: "No events yet."; color: var(--dim); font-size: 12px; padding: 6px 0; }
 
-#menu footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
-#menu footer a { color: var(--dim); text-underline-offset: 3px; text-decoration-color: var(--line); }
-#menu footer a:hover { color: var(--fg); }
-@media (prefers-reduced-motion: reduce) { #menu { transition: none; } }
+/* Desktop-only and phone-only controls */
+body.portrait [data-view=desktop], body:not(.portrait) [data-view=phone] { display: none !important; }
+
+.foot { padding: 12px 20px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.foot a, .link { color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.foot a:hover, .link:hover { color: var(--fg); }
+body.portrait .foot { display: none; }
+body.portrait .pane-foot { display: flex; }
+.pane-foot { display: none; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 12px; padding-top: 18px; }
+
+@media (prefers-reduced-motion: reduce) { #menu, #face { transition: none; } }
 </style>
 </head>
 <body>
 
-<main id="stage" aria-live="off">
+<main id="stage">
   <div id="face">
     <div id="date"></div>
     <div id="days"></div>
     <div id="time"></div>
     <div id="stack"></div>
+    <div id="bar"></div>
     <div id="workCount" class="count"></div>
     <div id="workLabel" class="label"></div>
     <div id="lunch"></div>
@@ -200,49 +284,70 @@ body.menu-open .icon { opacity: .8; pointer-events: auto; }
 </main>
 
 <button id="menuBtn" class="icon" type="button" aria-label="Settings (M)" aria-controls="menu" aria-expanded="false">
-  <svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+  <svg class="i" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
 </button>
 <button id="fsBtn" class="icon" type="button" aria-label="Fullscreen (F)">
-  <svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>
+  <svg class="i" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>
 </button>
 
 <aside id="menu" aria-label="Settings">
-  <details open>
-    <summary>Workday</summary>
-    <div class="body">
+  <div class="grip"></div>
+  <div class="head">
+    <b>Clockthing</b><span class="badge" id="viewBadge"></span>
+    <button type="button" class="close" id="closeMenu" aria-label="Close settings">
+      <svg class="i" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="day" aria-selected="true">
+      <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Workday</button>
+    <button type="button" role="tab" data-tab="events" aria-selected="false">
+      <svg class="i" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>Events</button>
+    <button type="button" role="tab" data-tab="look" aria-selected="false">
+      <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/></svg>Look</button>
+    <button type="button" role="tab" data-tab="motion" aria-selected="false">
+      <svg class="i" viewBox="0 0 20 20"><path d="M2 12c2.5-5 4.5-5 7 0s4.5 5 7 0"/><path d="M17 6.5l1-1M3 15.5l-1 1"/></svg>Motion</button>
+  </nav>
+
+  <div class="pane">
+    <!-- WORKDAY -->
+    <section data-pane="day">
+      <h3>Hours</h3>
       <label class="row"><span>Start</span><input type="time" data-key="startTime"></label>
       <label class="row"><span>Lunch starts</span><input type="time" data-key="lunchStart"></label>
       <label class="row"><span>Lunch ends</span><input type="time" data-key="lunchEnd"></label>
       <label class="row"><span>End</span><input type="time" data-key="endTime"></label>
       <p class="note">Counts down to the end of the day, Monday to Friday.</p>
-      <label class="row"><span>Custom message</span><input type="checkbox" data-key="customMessageToggle"></label>
+      <h3>Message</h3>
+      <label class="row"><span>Show custom message</span><input type="checkbox" role="switch" data-key="customMessageToggle"></label>
       <input type="text" data-key="customMessageInput" placeholder="PLEASE DO NOT DISTURB" aria-label="Custom message text">
-    </div>
-  </details>
+      <label class="row" data-view="phone"><span>Workday progress bar</span><input type="checkbox" role="switch" data-key="phoneBar"></label>
+    </section>
 
-  <details>
-    <summary>Events</summary>
-    <div class="body">
-      <label class="row"><span>Show next event</span><input type="checkbox" data-key="showEvents"></label>
+    <!-- EVENTS -->
+    <section data-pane="events" hidden>
+      <label class="row"><span>Count down to next event</span><input type="checkbox" role="switch" data-key="showEvents"></label>
+      <h3>New event</h3>
       <div id="newEvent">
-        <input type="text" id="eventName" placeholder="Event name" aria-label="Event name">
+        <input type="text" id="eventName" placeholder="Name" aria-label="Event name" maxlength="80">
         <input type="time" id="eventTime" aria-label="Event time">
-        <button type="button" id="addEvent">Add</button>
       </div>
       <div id="dayPick" role="group" aria-label="Repeat on"></div>
       <p class="note">Pick days, or none for every day.</p>
+      <button type="button" class="btn primary" id="addEvent">Add event</button>
+      <h3>Your events</h3>
       <ul id="events"></ul>
-      <div class="links">
-        <button type="button" class="link" id="exportEvents">Export</button>
-        <button type="button" class="link" id="importBtn">Import</button>
+      <div class="btns">
+        <button type="button" class="btn" id="exportEvents">Export</button>
+        <button type="button" class="btn" id="importBtn">Import</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
-    </div>
-  </details>
+    </section>
 
-  <details>
-    <summary>Look</summary>
-    <div class="body">
+    <!-- LOOK -->
+    <section data-pane="look" hidden>
+      <h3>Type</h3>
       <label class="row"><span>Font</span><select data-key="fontFamily">
         <option value="monospace">Monospace</option>
         <option value="system-ui, -apple-system, 'Segoe UI', sans-serif">System</option>
@@ -263,58 +368,65 @@ body.menu-open .icon { opacity: .8; pointer-events: auto; }
         <option value="Monaco, monospace">Monaco</option>
         <option value="'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif">Comic Sans</option>
       </select></label>
-      <label class="row"><span>Bold</span><input type="checkbox" data-key="bold"></label>
-      <label class="row"><span>Italic</span><input type="checkbox" data-key="italic"></label>
-      <label class="row"><span>24-hour</span><input type="checkbox" data-key="use24h"></label>
-      <label class="row"><span>Stardate</span><input type="checkbox" data-key="stardate"></label>
-      <label class="row"><span>Clock</span><input type="range" min="1" max="20" step="0.5" data-key="clockFontSize"></label>
-      <label class="row"><span>Countdown</span><input type="range" min="1" max="20" step="0.5" data-key="countdownFontSize"></label>
-      <label class="row"><span>Message</span><input type="range" min="1" max="20" step="0.5" data-key="messageFontSize"></label>
-      <label class="row"><span>Weekdays</span><input type="range" min="0.5" max="2.5" step="0.1" data-key="weekdayScale"></label>
-      <label class="row"><span>Spacing</span><input type="range" min="0" max="10" step="0.1" data-key="desktopSpacing"></label>
+      <label class="row"><span>Bold</span><input type="checkbox" role="switch" data-key="bold"></label>
+      <label class="row"><span>Italic</span><input type="checkbox" role="switch" data-key="italic"></label>
+      <label class="row"><span>24-hour clock</span><input type="checkbox" role="switch" data-key="use24h"></label>
+      <label class="row"><span>Stardate</span><input type="checkbox" role="switch" data-key="stardate"></label>
+
+      <h3>Color</h3>
+      <div class="row"><span>Accent</span><div class="swatches" id="accentSwatches"><input type="color" data-key="color" aria-label="Custom accent color"></div></div>
       <label class="row"><span>Text</span><input type="color" data-key="fontColor"></label>
-      <label class="row"><span>Accent</span><input type="color" data-key="color"></label>
       <label class="row"><span>Background</span><input type="color" data-key="bgColor"></label>
-    </div>
-  </details>
 
-  <details>
-    <summary>Phone</summary>
-    <div class="body">
-      <p class="note">Used when a phone is held upright.</p>
-      <label class="row"><span>Clock</span><input type="range" min="1" max="25" step="0.1" data-key="portraitClockSize"></label>
-      <label class="row"><span>Text</span><input type="range" min="1" max="10" step="0.1" data-key="portraitMessageSize"></label>
-      <label class="row"><span>Spacing</span><input type="range" min="0" max="10" step="0.1" data-key="mobileSpacing"></label>
-      <label class="row"><span>Top padding</span><input type="range" min="0" max="20" step="0.5" data-key="portraitTopPadding"></label>
-      <label class="row"><span>Bottom padding</span><input type="range" min="0" max="20" step="0.5" data-key="portraitBottomPadding"></label>
-    </div>
-  </details>
+      <h3 data-view="desktop">Size</h3>
+      <label class="row" data-view="desktop"><span>Clock</span><span class="slide"><input type="range" min="1" max="20" step="0.5" data-key="clockFontSize"><output></output></span></label>
+      <label class="row" data-view="desktop"><span>Countdown</span><span class="slide"><input type="range" min="1" max="20" step="0.5" data-key="countdownFontSize"><output></output></span></label>
+      <label class="row" data-view="desktop"><span>Message</span><span class="slide"><input type="range" min="1" max="20" step="0.5" data-key="messageFontSize"><output></output></span></label>
+      <label class="row" data-view="desktop"><span>Weekdays</span><span class="slide"><input type="range" min="0.5" max="2.5" step="0.1" data-key="weekdayScale"><output></output></span></label>
+      <label class="row" data-view="desktop"><span>Spacing</span><span class="slide"><input type="range" min="0" max="10" step="0.1" data-key="desktopSpacing"><output></output></span></label>
 
-  <details>
-    <summary>Burn-in</summary>
-    <div class="body">
-      <label class="row"><span>Mode</span><select data-key="antiBurnMode">
-        <option value="off">Off</option>
-        <option value="shift">Pixel shift</option>
-        <option value="float">Drift</option>
-        <option value="bounce">Bounce</option>
-        <option value="dim">Dim when idle</option>
-      </select></label>
-      <label class="row"><span>Intensity</span><input type="range" min="1" max="20" step="1" data-key="antiBurnIntensity"></label>
-      <label class="row" id="bounceColorRow"><span>New color each bounce</span><input type="checkbox" data-key="randomColorToggle"></label>
-    </div>
-  </details>
+      <h3 data-view="phone">Phone size</h3>
+      <label class="row" data-view="phone"><span>Clock</span><span class="slide"><input type="range" min="1" max="25" step="0.1" data-key="portraitClockSize"><output></output></span></label>
+      <label class="row" data-view="phone"><span>Text</span><span class="slide"><input type="range" min="1" max="10" step="0.1" data-key="portraitMessageSize"><output></output></span></label>
+      <label class="row" data-view="phone"><span>Spacing</span><span class="slide"><input type="range" min="0" max="10" step="0.1" data-key="mobileSpacing"><output></output></span></label>
+      <label class="row" data-view="phone"><span>Top padding</span><span class="slide"><input type="range" min="0" max="20" step="0.5" data-key="portraitTopPadding"><output></output></span></label>
+      <label class="row" data-view="phone"><span>Bottom padding</span><span class="slide"><input type="range" min="0" max="20" step="0.5" data-key="portraitBottomPadding"><output></output></span></label>
+      <p class="note" data-view="desktop">Hold a phone upright (or make this window narrow) for phone view, with its own sizes.</p>
+    </section>
 
-  <footer>
-    <span>Free. Settings stay in this browser. Keys: M menu, F fullscreen.</span>
-    <span><a href="https://adamslechta.com" target="_blank" rel="noopener">Made by Adam Slechta</a> &middot; <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a></span>
-    <span><button type="button" class="link" id="reset">Reset settings</button> &middot; <span id="version"></span></span>
-  </footer>
+    <!-- MOTION -->
+    <section data-pane="motion" hidden>
+      <p class="note">Moves the clock a little so a screen left on all day doesn't burn in. Pauses while settings are open.</p>
+      <h3>Desktop view</h3>
+      <div class="seg" role="radiogroup" data-seg="antiBurnMode" aria-label="Desktop motion"></div>
+      <h3>Phone view</h3>
+      <div class="seg" role="radiogroup" data-seg="mobileAntiBurnMode" aria-label="Phone motion"></div>
+      <h3>Options</h3>
+      <label class="row"><span>Intensity</span><span class="slide"><input type="range" min="1" max="20" step="1" data-key="antiBurnIntensity"><output></output></span></label>
+      <label class="row"><span>New color each bounce</span><input type="checkbox" role="switch" data-key="randomColorToggle"></label>
+      <label class="row" data-view="phone" id="wakeRow"><span>Keep screen awake</span><input type="checkbox" role="switch" data-key="wakeLock"></label>
+    </section>
+
+    <div class="pane-foot">
+      <a href="https://adamslechta.com" target="_blank" rel="noopener">Made by Adam Slechta</a>
+      <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a>
+      <button type="button" class="link" data-reset>Reset settings</button>
+      <span class="ver"></span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <a href="https://adamslechta.com" target="_blank" rel="noopener">Made by Adam Slechta</a>
+    <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a>
+    <button type="button" class="link" data-reset>Reset settings</button>
+    <span class="ver"></span>
+    <span>Keys: M menu, F fullscreen</span>
+  </div>
 </aside>
 
 <script>
 'use strict';
-const VERSION = '2026.10.22';
+const VERSION = '2026.10.22.2';
 const STORE = 'clockthing.v2';
 
 // Defaults. Keys match the old (pre-2026.10) save format so existing settings carry over.
@@ -326,10 +438,14 @@ const DEFAULTS = {
   clockFontSize: 8, countdownFontSize: 5, messageFontSize: 3, weekdayScale: 1, desktopSpacing: 1.5,
   fontColor: '#ffffff', color: '#ffff00', bgColor: '#121212',
   portraitClockSize: 16, portraitMessageSize: 2.2, mobileSpacing: 1.5, portraitTopPadding: 4, portraitBottomPadding: 10,
-  antiBurnMode: 'bounce', antiBurnIntensity: 10, randomColorToggle: false
+  antiBurnMode: 'bounce', mobileAntiBurnMode: 'off', antiBurnIntensity: 10, randomColorToggle: false,
+  phoneBar: true, wakeLock: true, tab: 'day'
 };
+const MODES = [['off', 'Off'], ['shift', 'Shift'], ['float', 'Drift'], ['bounce', 'Bounce'], ['dim', 'Dim']];
+const ACCENTS = ['#ffff00', '#39ff14', '#00e5ff', '#ff3df5', '#ff8a00', '#ffffff'];
 
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
 const body = document.body;
 const face = $('#face');
@@ -341,8 +457,8 @@ function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } c
 
 function loadSettings() {
   const saved = readJSON(STORE);
-  if (saved) return { ...DEFAULTS, ...saved };
-  // First run of this version: carry over anything the old Clockthing saved.
+  if (saved) return { ...DEFAULTS, ...saved, customEvents: cleanEvents(saved.customEvents) };
+  // First run: carry over anything the old (pre-2026.10) Clockthing saved.
   const old = readJSON('clockthingSettings') || {};
   const s = { ...DEFAULTS };
   for (const k of Object.keys(DEFAULTS)) if (old[k] !== undefined && old[k] !== '') s[k] = old[k];
@@ -351,7 +467,7 @@ function loadSettings() {
     try { const v = localStorage.getItem(k); if (v) s[k] = v; } catch {}
   }
   if (!$(`[data-key=fontFamily] option[value="${CSS.escape(s.fontFamily)}"]`)) s.fontFamily = DEFAULTS.fontFamily;
-  if (!['off', 'shift', 'float', 'bounce', 'dim'].includes(s.antiBurnMode)) s.antiBurnMode = 'float';
+  if (!MODES.some(m => m[0] === s.antiBurnMode)) s.antiBurnMode = 'float';
   s.customEvents = cleanEvents(s.customEvents);
   return s;
 }
@@ -367,14 +483,24 @@ function cleanEvents(list) {
                  days: Array.isArray(e.days) ? e.days.map(Number).filter(d => d >= 0 && d <= 6) : [] }));
 }
 
-// Push settings into the controls, then into the page.
+const isPhone = () => body.classList.contains('portrait');
+const menuOpen = () => body.classList.contains('menu-open');
+const currentMode = () => isPhone() ? S.mobileAntiBurnMode : S.antiBurnMode;
+
+// Push settings into the controls.
 function fillControls() {
-  document.querySelectorAll('[data-key]').forEach(el => {
+  $$('[data-key]').forEach(el => {
     const v = S[el.dataset.key];
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    const out = el.parentElement.querySelector('output'); if (out) out.value = el.value;
   });
+  $$('[data-seg]').forEach(seg => $$('button', seg).forEach(b => b.setAttribute('aria-checked', b.value === S[seg.dataset.seg])));
+  const preset = ACCENTS.includes(String(S.color).toLowerCase());
+  $$('#accentSwatches button').forEach(b => b.setAttribute('aria-pressed', b.value === String(S.color).toLowerCase()));
+  customAccent.classList.toggle('on', !preset);
 }
 
+// Push settings into the page.
 function applySettings() {
   const vars = {
     '--bg': S.bgColor, '--fg': S.fontColor, '--accent': S.color, '--font': S.fontFamily,
@@ -386,29 +512,51 @@ function applySettings() {
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   $('meta[name=theme-color]').content = S.bgColor;
-  $('#bounceColorRow').hidden = S.antiBurnMode !== 'bounce';
-  setBurnMode();
+  body.classList.toggle('show-bar', !!S.phoneBar);
+  const bounceSomewhere = S.antiBurnMode === 'bounce' || S.mobileAntiBurnMode === 'bounce';
+  $('[data-key=randomColorToggle]').closest('.row').hidden = !bounceSomewhere;
+  setMotion();
+  setWakeLock();
   tick();
 }
 
-document.querySelectorAll('[data-key]').forEach(el => {
-  const update = () => {
-    const k = el.dataset.key;
-    S[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+function set(key, value) { S[key] = value; save(); fillControls(); applySettings(); }
+
+$$('[data-key]').forEach(el => {
+  el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    const out = el.parentElement.querySelector('output'); if (out) out.value = el.value;
+    S[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+    if (el.dataset.key === 'color') fillControls();
     save(); applySettings();
-  };
-  el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', update);
+  });
 });
 
-$('#reset').addEventListener('click', () => {
-  if (!confirm('Reset all settings? Your events stay.')) return;
-  S = { ...DEFAULTS, customEvents: S.customEvents };
-  save(); fillControls(); applySettings();
+// Segmented controls
+$$('[data-seg]').forEach(seg => MODES.forEach(([value, label]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('role', 'radio'); b.value = value; b.textContent = label;
+  b.addEventListener('click', () => set(seg.dataset.seg, value));
+  seg.append(b);
+}));
+
+// Accent swatches
+const customAccent = $('#accentSwatches input');
+ACCENTS.forEach(c => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.value = c; b.style.background = c; b.setAttribute('aria-label', 'Accent ' + c);
+  b.addEventListener('click', () => set('color', c));
+  customAccent.before(b);
 });
+
+$$('[data-reset]').forEach(b => b.addEventListener('click', () => {
+  if (!confirm('Reset all settings? Your events stay.')) return;
+  S = { ...DEFAULTS, customEvents: S.customEvents, tab: S.tab };
+  save(); fillControls(); applySettings();
+}));
 
 // ---------- Clock ----------
 const pad = n => String(n).padStart(2, '0');
-const hms = s => { const secs = Math.max(0, Math.round(s)); return `${pad(Math.floor(secs / 3600))}:${pad(Math.floor(secs % 3600 / 60))}:${pad(secs % 60)}`; };
+const hms = s => { const t = Math.max(0, Math.round(s)); return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t % 3600 / 60))}:${pad(t % 60)}`; };
 function at(now, hhmm) {
   const [h, m] = String(hhmm || '00:00').split(':').map(Number);
   const d = new Date(now); d.setHours(h || 0, m || 0, 0, 0); return d;
@@ -444,6 +592,11 @@ function tick() {
   setText('workCount', working ? hms((end - now) / 1000) : '');
   setText('workLabel', S.customMessageToggle ? S.customMessageInput : (working ? 'Time left in workday' : ''));
   setText('lunch', working && now >= at(now, S.lunchStart) && now < at(now, S.lunchEnd) ? 'LUNCH TIME' : '');
+  const bar = $('#bar');
+  if (working) {
+    if (!bar.firstChild) bar.append(document.createElement('i'));
+    bar.firstChild.style.width = (100 * (now - start) / (end - start)).toFixed(2) + '%';
+  } else bar.replaceChildren();
 
   // Next event today
   let next = null, diff = Infinity;
@@ -454,19 +607,36 @@ function tick() {
   }
   setText('eventCount', next ? hms(diff / 1000) : '');
   setText('eventLabel', next ? next.name : '');
+  fitFace();
 }
 
+// Shrink the clock if it doesn't fit the screen (short landscape phones, big size settings),
+// or the space left beside/above the open settings panel so you can see your changes.
+function fitFace() {
+  const phone = isPhone(), open = menuOpen();
+  let w = innerWidth - 24, h = innerHeight - 24;
+  if (open && phone) h = innerHeight - $('#menu').offsetHeight - face.offsetTop - 16;
+  if (open && !phone) w = innerWidth - $('#menu').offsetWidth - 24;
+  const k = Math.min(1, w / face.offsetWidth, h / face.offsetHeight);
+  const scale = k < 1 ? Math.max(0.2, k).toFixed(3) : '';
+  if (face.style.scale !== scale) face.style.scale = scale;
+}
+addEventListener('resize', fitFace);
 (function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); })();
 
-// Phone held upright gets the stacked layout.
-const portraitQuery = matchMedia('(max-width: 768px) and (orientation: portrait)');
-const setPortrait = () => body.classList.toggle('portrait', portraitQuery.matches);
-portraitQuery.addEventListener('change', setPortrait);
-setPortrait();
+// ---------- Desktop view vs phone view ----------
+// Phone view = phone held upright (or a narrow, tall window). A phone held sideways gets desktop view.
+const phoneQuery = matchMedia('(max-width: 768px) and (orientation: portrait)');
+function setView() {
+  body.classList.toggle('portrait', phoneQuery.matches);
+  $('#viewBadge').textContent = phoneQuery.matches ? 'Phone view' : 'Desktop view';
+  setMotion(); setWakeLock(); if (typeof fitFace === 'function') fitFace();
+}
+phoneQuery.addEventListener('change', setView);
 
 // ---------- Events ----------
 const dayPick = $('#dayPick');
-'SMTWTFS'.split('').forEach((l, i) => {
+['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((l, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = l; b.value = i; b.setAttribute('aria-pressed', 'false');
   b.setAttribute('aria-label', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]);
@@ -481,7 +651,7 @@ function renderEvents() {
     const name = document.createElement('strong'); name.textContent = ev.name; name.title = ev.name;
     const time = document.createElement('span'); time.textContent = ev.time;
     const days = document.createElement('span');
-    days.textContent = ev.days.length ? [...ev.days].sort().map(d => 'SMTWTFS'[d]).join('') : 'daily';
+    days.textContent = ev.days.length ? [...ev.days].sort().map(d => 'SMTWTFS'[d]).join('') : 'Daily';
     const del = document.createElement('button');
     del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Remove ' + ev.name);
     del.addEventListener('click', () => { S.customEvents.splice(ev.i, 1); save(); renderEvents(); tick(); });
@@ -498,11 +668,9 @@ function addEvent() {
   save(); renderEvents(); tick();
   $('#eventName').value = ''; $('#eventTime').value = '';
   [...dayPick.children].forEach(b => b.setAttribute('aria-pressed', 'false'));
-  $('#eventName').focus();
 }
 $('#addEvent').addEventListener('click', addEvent);
-$('#eventName').addEventListener('keydown', e => { if (e.key === 'Enter') addEvent(); });
-$('#eventTime').addEventListener('keydown', e => { if (e.key === 'Enter') addEvent(); });
+['#eventName', '#eventTime'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') addEvent(); }));
 
 $('#exportEvents').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(S.customEvents, null, 2)], { type: 'application/json' }));
@@ -520,14 +688,17 @@ $('#importFile').addEventListener('change', async e => {
   } catch { alert('That file doesn’t look like a Clockthing events export.'); }
 });
 
-// ---------- Anti burn-in ----------
+// ---------- Motion (anti burn-in) ----------
 let raf = 0, pos = { x: 0, y: 0 }, vel = { x: 1, y: .8 }, last = 0, shiftTimer = 0;
-function setBurnMode() {
-  const mode = S.antiBurnMode, k = Number(S.antiBurnIntensity);
+function setMotion() {
+  const paused = body.classList.contains('menu-open');
+  const mode = paused ? 'off' : currentMode(), k = Number(S.antiBurnIntensity);
   cancelAnimationFrame(raf); clearInterval(shiftTimer);
+  face.style.transition = '';
   body.classList.toggle('drift', mode === 'float');
   face.style.transform = '';
   if (mode !== 'dim') body.classList.remove('dimmed');
+  if (!paused) root.style.setProperty('--accent', S.color);
   if (mode === 'float') {
     root.style.setProperty('--amp', (1 + k * 0.6) + 'vmin');
     root.style.setProperty('--dur', (130 - k * 5) + 's');
@@ -554,21 +725,53 @@ function bounce(t) {
     const neon = ['#39ff14', '#00ffff', '#ff00ff', '#ff073a', '#ffff00', '#ff69b4', '#00ffcc', '#ffb347', '#da70d6'];
     root.style.setProperty('--accent', neon[Math.floor(Math.random() * neon.length)]);
   }
+  face.style.transition = 'none';
   face.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px)`;
   raf = requestAnimationFrame(bounce);
 }
 
-// ---------- Menu, fullscreen, idle ----------
+// ---------- Keep screen awake (phone view) ----------
+let wakeSentinel = null;
+const canWake = 'wakeLock' in navigator;
+$('#wakeRow').hidden = !canWake;
+async function setWakeLock() {
+  const want = canWake && S.wakeLock && isPhone() && document.visibilityState === 'visible';
+  if (want && !wakeSentinel) {
+    try { wakeSentinel = await navigator.wakeLock.request('screen'); wakeSentinel.addEventListener('release', () => { wakeSentinel = null; }); } catch {}
+  } else if (!want && wakeSentinel) { wakeSentinel.release().catch(() => {}); wakeSentinel = null; }
+}
+document.addEventListener('visibilitychange', setWakeLock);
+
+// ---------- Settings panel ----------
 const menuBtn = $('#menuBtn');
 function setMenu(open) {
   body.classList.toggle('menu-open', open);
   menuBtn.setAttribute('aria-expanded', open);
-  if (!open && document.activeElement && $('#menu').contains(document.activeElement)) menuBtn.focus();
-  wake();
+  face.style.transition = '';
+  if (!open && $('#menu').contains(document.activeElement)) menuBtn.focus();
+  setMotion(); wake(); fitFace();
 }
-menuBtn.addEventListener('click', () => setMenu(!body.classList.contains('menu-open')));
-$('#stage').addEventListener('click', () => setMenu(false));
+menuBtn.addEventListener('click', () => setMenu(!menuOpen()));
+$('#closeMenu').addEventListener('click', () => setMenu(false));
+$('#stage').addEventListener('click', () => { if (menuOpen()) setMenu(false); });
 
+function showTab(name) {
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  $$('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== name; });
+  $('.pane').scrollTop = 0;
+  if (S.tab !== name) { S.tab = name; save(); }
+}
+$$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+// Swipe the phone sheet down to close it.
+let touchY = null;
+$('#menu').addEventListener('touchstart', e => { touchY = $('.pane').scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+$('#menu').addEventListener('touchend', e => {
+  if (touchY !== null && isPhone() && e.changedTouches[0].clientY - touchY > 80) setMenu(false);
+  touchY = null;
+}, { passive: true });
+
+// ---------- Fullscreen, keys, idle ----------
 const fsBtn = $('#fsBtn');
 const canFS = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 fsBtn.hidden = !canFS;
@@ -586,7 +789,7 @@ document.addEventListener('keydown', e => {
   }
   const k = e.key.toLowerCase();
   if (k === 'f') toggleFullscreen();
-  else if (k === 'm') setMenu(!body.classList.contains('menu-open'));
+  else if (k === 'm') setMenu(!menuOpen());
   else if (e.key === 'Escape') setMenu(false);
 });
 
@@ -594,15 +797,18 @@ let idleTimer = 0, dimTimer = 0;
 function wake() {
   body.classList.remove('idle', 'dimmed');
   clearTimeout(idleTimer); clearTimeout(dimTimer);
-  idleTimer = setTimeout(() => { if (!body.classList.contains('menu-open')) body.classList.add('idle'); }, 3000);
-  if (S.antiBurnMode === 'dim') dimTimer = setTimeout(() => { if (!body.classList.contains('menu-open')) body.classList.add('dimmed'); }, 15000);
+  idleTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('idle'); }, 3000);
+  if (canWake && S.wakeLock && isPhone() && !wakeSentinel) setWakeLock();
+  if (currentMode() === 'dim') dimTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('dimmed'); }, 15000);
 }
 ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
 
 // ---------- Start ----------
-$('#version').textContent = 'v' + VERSION;
+$$('.ver').forEach(el => { el.textContent = 'v' + VERSION; });
+setView();
 fillControls();
 renderEvents();
+showTab(S.tab);
 applySettings();
 save();
 wake();
