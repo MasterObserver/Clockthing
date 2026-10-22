@@ -1,2599 +1,611 @@
 <!DOCTYPE html>
-
+<!--
+  Clockthing by Adam Slechta  https://adamslechta.com/clockthing/
+  One file, no build step, no tracking. Settings live in this browser's localStorage.
+  This exact file is published in two places and must stay identical:
+    GitHub   https://github.com/MasterObserver/Clockthing  (index.html)
+    Website  ~/Sites/adamslechta-site/site/clockthing/index.html
+  Bump VERSION below when you change anything.
+-->
 <html lang="en">
 <head>
-<meta content="yes" name="apple-mobile-web-app-capable"/>
-<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
-<meta content="yes" name="mobile-web-app-capable"/>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>ClockThing 2025.06.07.1</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clockthing | Free customizable work clock</title>
+<meta name="description" content="Clockthing: a free, customizable clock for your second monitor. Counts down to quitting time, lunch and your own events. Runs in your browser. Made by Adam Slechta.">
+<meta property="og:title" content="Clockthing | Free customizable work clock">
+<meta property="og:description" content="Countdown to quitting time, lunch and your own events. Free, runs in your browser.">
+<meta property="og:url" content="https://adamslechta.com/clockthing/">
+<meta property="og:image" content="https://adamslechta.com/assets/img/clockthing-preview.jpg">
+<link rel="canonical" href="https://adamslechta.com/clockthing/">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121212'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23ffff00' stroke-width='5'/%3E%3Cpath d='M32 19v13l9 6' fill='none' stroke='%23ffff00' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-.stacked-clock {
-  display: none;
-}
-
-    :root {
-      --bg-color: #121212;
-      --text-color: #ffffff;
-      --accent-color: #ffff00;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      font-family: monospace;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      overflow: hidden;
-    }
-    .container {
-      text-align: center;
-      position: absolute;
-    }
-    .time {
-      font-size: 8rem;
-      margin-bottom: 2rem;
-    }
-    .countdown {
-      font-size: 5rem;
-      color: var(--accent-color);
-    }
-    .message {
-      font-size: 3rem;
-      color: var(--accent-color);
-    }
-    .fullscreen-btn {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: none;
-      border: 2px solid var(--accent-color);
-      color: var(--accent-color);
-      padding: 0.5rem 1rem;
-      cursor: pointer;
-      font-size: 1rem;
-      border-radius: 0.5rem;
-      z-index: 10;
-      display: none;
-    }
-    .day-list {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      margin-bottom: 2rem;
-      flex-wrap: wrap;
-    }
-    .day {
-      font-size: 2rem;
-      color: grey;
-    }
-    .day.today {
-      color: var(--text-color);
-      font-weight: bold;
-    }
-    
-.controls {
-  background-color: rgba(30, 30, 30, 0.85) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-    .controls input,
-    .controls select {
-      background: var(--bg-color);
-      color: var(--accent-color);
-      border: 1px solid var(--accent-color);
-      padding: 0.2rem 0.5rem;
-      border-radius: 0.25rem;
-    }
-    body:fullscreen .controls,
-    body:-webkit-full-screen .controls,
-    body:fullscreen .fullscreen-btn,
-    body:-webkit-full-screen .fullscreen-btn {
-      display: none;
-    }
-    .lunch-indicator {
-      font-size: 2rem;
-      margin-top: 1rem;
-      color: orange;
-    }
-  
-.effect-matrix::before,
-.effect-static::before,
-.effect-scanlines::before,
-.effect-grid::before {
-  content: "";
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.effect-matrix::before {
-  background: repeating-linear-gradient(to bottom, #0f0 0px, #000 2px, #0f0 4px);
-  opacity: 0.2;
-  animation: matrix-fall 1s linear infinite;
-}
-
-.effect-static::before {
-  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="1" height="1" fill="black"/><rect x="1" y="1" width="1" height="1" fill="black"/></svg>') repeat;
-  opacity: 0.1;
-  animation: static-noise 0.2s steps(10) infinite;
-}
-
-.effect-scanlines::before {
-  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.2) 0, rgba(0,0,0,0.2) 2px, transparent 2px, transparent 4px);
-}
-
-.effect-grid::before {
-  background: linear-gradient(#0f0 1px, transparent 1px), linear-gradient(90deg, #0f0 1px, transparent 1px);
-  background-size: 20px 20px;
-  opacity: 0.1;
-}
-
-@keyframes matrix-fall {
-  0% { background-position-y: 0; }
-  100% { background-position-y: 100%; }
-}
-
-@keyframes static-noise {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(-1px, -1px); }
-}
-
-.effect-pulse {
-  animation: pulse-bg 3s infinite alternate;
-}
-@keyframes pulse-bg {
-  from { background-color: #121212; }
-  to { background-color: #333333; }
-}
-
-.effect-blur {
-  filter: blur(2px);
-}
-
-.effect-cycle {
-  animation: hue-rotate-bg 10s infinite linear;
-}
-@keyframes hue-rotate-bg {
-  from { filter: hue-rotate(0deg); }
-  to { filter: hue-rotate(360deg); }
-}
-
-
-.effect-vignette::before {
-  content: "";
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.5) 100%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.effect-glitch::before {
-  content: "";
-  position: fixed;
-  width: 100%; height: 100%;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent,
-    transparent 2px,
-    rgba(255,0,255,0.2) 3px
-  );
-  mix-blend-mode: screen;
-  animation: glitchy 0.2s steps(2) infinite;
-  pointer-events: none;
-  z-index: 0;
-}
-
-@keyframes glitchy {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(1px, -1px); }
-  40% { transform: translate(-1px, 1px); }
-  60% { transform: translate(1px, 1px); }
-  80% { transform: translate(-1px, -1px); }
-  100% { transform: translate(0, 0); }
-}
-
-.effect-glow::before {
-  content: "";
-  position: fixed;
-  width: 100%; height: 100%;
-  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-  pointer-events: none;
-  animation: glowPulse 5s infinite ease-in-out;
-  z-index: 0;
-}
-
-@keyframes glowPulse {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 0.6; }
-}
-
-
-body.gradient-bg {
-  background: linear-gradient(-45deg, #1e3c72, #2a5298, #4b6cb7, #182848);
-  background-size: 400% 400%;
-  animation: gradientMove 15s ease infinite;
-}
-@keyframes gradientMove {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-body.scanlineglow-bg::before {
-  content: "";
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 2px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-
-body.radialdark-bg {
-  background: radial-gradient(circle, #0f0f0f 0%, #000000 100%);
-  animation: radialPulse 6s infinite alternate;
-}
-@keyframes radialPulse {
-  0% { background-color: #121212; }
-  100% { background-color: #1a1a1a; }
-}
-
-body.rgbshift-bg {
-  background: linear-gradient(90deg, #0ff, #f0f, #0f0, #00f);
-  background-size: 600% 600%;
-  animation: rgbShift 20s ease infinite;
-}
-@keyframes rgbShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-body.neonflow-bg {
-  background: linear-gradient(120deg, #ff0080, #7928ca, #2c34c7);
-  background-size: 400% 400%;
-  animation: neonFlow 15s ease infinite;
-}
-@keyframes neonFlow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-
-body.moondust-bg {
-  background: radial-gradient(circle, #2b2b2b 0%, #000000 100%);
-  background-size: cover;
-  animation: dustyPulse 10s ease-in-out infinite alternate;
-}
-@keyframes dustyPulse {
-  0% { filter: brightness(0.9); }
-  100% { filter: brightness(1.1); }
-}
-
-body.darkwaves-bg {
-  background: repeating-linear-gradient(45deg, #111 0, #111 2px, #1c1c1c 2px, #1c1c1c 4px);
-  animation: waveShift 6s linear infinite;
-}
-@keyframes waveShift {
-  from { background-position: 0 0; }
-  to { background-position: 100% 100%; }
-}
-
-body.synthgrid-bg {
-  background: linear-gradient(to bottom, #111 0%, #000 100%), url('https://www.transparenttextures.com/patterns/graphy.png');
-  background-blend-mode: overlay;
-  animation: gridFade 20s ease-in-out infinite alternate;
-}
-@keyframes gridFade {
-  0% { opacity: 0.8; }
-  100% { opacity: 1; }
-}
-
-
-body.auroradrift-bg {
-  background: linear-gradient(120deg, #222, #0ff, #222);
-  background-size: 300% 300%;
-  animation: auroraDrift 10s ease infinite;
-}
-@keyframes auroraDrift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-body.kaleidopulse-bg {
-  background: radial-gradient(circle, #111 30%, #222 70%);
-  animation: kaleidoPulse 8s ease-in-out infinite;
-}
-@keyframes kaleidoPulse {
-  0% { filter: hue-rotate(0deg); }
-  50% { filter: hue-rotate(180deg); }
-  100% { filter: hue-rotate(360deg); }
-}
-
-body.circuitflow-bg {
-  background: repeating-linear-gradient(90deg, #0ff 0, #0ff 1px, #000 1px, #000 2px);
-  animation: circuitFlow 4s linear infinite;
-}
-@keyframes circuitFlow {
-  0% { background-position: 0 0; }
-  100% { background-position: 100% 0; }
-}
-
-body.blackice-bg {
-  background: linear-gradient(135deg, #1a1a1a, #000);
-  background-size: 100% 100%;
-  animation: blackIceShards 6s ease-in-out infinite;
-}
-@keyframes blackIceShards {
-  0% { background-position: 0 0; }
-  50% { background-position: 100% 100%; }
-  100% { background-position: 0 0; }
-}
-
-body.lasergrid-bg {
-  background: repeating-linear-gradient(to right, #0f0 0, #0f0 2px, transparent 2px, transparent 20px),
-              repeating-linear-gradient(to bottom, #0f0 0, #0f0 2px, transparent 2px, transparent 20px);
-  background-size: 100% 100%;
-  animation: laserGlow 1.5s ease-in-out infinite;
-}
-@keyframes laserGlow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.9; }
-}
-
-
-body.kaleidoscope-bg {
-  background: repeating-conic-gradient(from 0deg, #222 0deg 10deg, #333 10deg 20deg);
-  animation: kaleidoSpin 10s linear infinite;
-}
-@keyframes kaleidoSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-body.infinitetunnel-bg {
-  background: radial-gradient(circle, #000 0%, #222 40%, #000 80%);
-  animation: tunnelZoom 4s ease-in-out infinite;
-}
-@keyframes tunnelZoom {
-  0%, 100% { background-size: 100% 100%; }
-  50% { background-size: 120% 120%; }
-}
-
-body.plasmawave-bg {
-  background: linear-gradient(45deg, #111, #222, #111);
-  background-size: 200% 200%;
-  animation: plasmaFlow 3s ease-in-out infinite;
-}
-@keyframes plasmaFlow {
-  0% { background-position: 0 0; }
-  100% { background-position: 100% 100%; }
-}
-
-body.pixelrain-bg {
-  background: repeating-linear-gradient(to bottom, #0f0 0 1px, transparent 1px 3px);
-  animation: pixelFall 1s linear infinite;
-}
-@keyframes pixelFall {
-  from { background-position: 0 0; }
-  to { background-position: 0 100%; }
-}
-
-body.starfield-bg {
-  background: url('https://upload.wikimedia.org/wikipedia/commons/2/28/Starsinthesky.gif') repeat center center;
-  background-size: cover;
-}
-
-body.deepspaceclouds-bg {
-  background: radial-gradient(ellipse at center, #1a1a1a, #000);
-  animation: cloudDrift 30s linear infinite;
-}
-@keyframes cloudDrift {
-  0% { background-position: 0 0; }
-  100% { background-position: 100% 100%; }
-}
-
-body.auroraborealis-bg {
-  background: linear-gradient(60deg, #0ff, #00f, #f0f, #000);
-  background-size: 600% 600%;
-  animation: auroraShift 20s ease-in-out infinite;
-}
-@keyframes auroraShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-body.blobmorph-bg {
-  background: radial-gradient(circle at 50% 50%, #222 20%, #000 80%);
-  animation: blobMorph 12s infinite alternate ease-in-out;
-}
-@keyframes blobMorph {
-  0% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
-}
-
-body.nebulae-bg {
-  background: conic-gradient(from 0deg, #111, #222, #111, #000);
-  animation: nebulaeCycle 25s linear infinite;
-}
-@keyframes nebulaeCycle {
-  0% { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
-}
-
-body.filmgrain-bg::before {
-  content: "";
-  position: fixed;
-  width: 100%; height: 100%;
-  background: url('https://media.giphy.com/media/oEI9uBYSzLpBK/giphy.gif') repeat;
-  opacity: 0.05;
-  pointer-events: none;
-  z-index: 0;
-}
-
-body.crtglow-bg::before {
-  content: "";
-  position: fixed;
-  width: 100%; height: 100%;
-  background: repeating-linear-gradient(to bottom, #fff1 1px, transparent 2px);
-  mix-blend-mode: screen;
-  opacity: 0.03;
-  pointer-events: none;
-}
-
-body.dust-bg::before {
-  content: "";
-  position: fixed;
-  width: 100%; height: 100%;
-  background: url('https://www.transparenttextures.com/patterns/dark-mosaic.png') repeat;
-  opacity: 0.04;
-  pointer-events: none;
-}
-
-body.wireframe-bg {
-  background: radial-gradient(circle, #111 40%, #000 100%);
-  background-size: cover;
-  animation: wireRotate 8s linear infinite;
-}
-@keyframes wireRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-body.hexagons-bg {
-  background: url('https://www.transparenttextures.com/patterns/hexellence.png') repeat;
-  animation: hexMove 10s linear infinite;
-}
-@keyframes hexMove {
-  0% { background-position: 0 0; }
-  100% { background-position: 100% 100%; }
-}
-
-body.rings-bg {
-  background: radial-gradient(circle, #0f0 5%, transparent 5.5%);
-  background-size: 20px 20px;
-  animation: ringSpin 12s linear infinite;
-}
-@keyframes ringSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-body.glitchpulse-bg {
-  background: #111;
-  animation: glitchFlash 1s steps(2, start) infinite;
-}
-@keyframes glitchFlash {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.3); }
-}
-
-body.ledshimmer-bg {
-  background: linear-gradient(to right, #000, #0f0, #000);
-  background-size: 200% 100%;
-  animation: ledSlide 2s linear infinite;
-}
-@keyframes ledSlide {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-body.orbitals-bg {
-  background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
-  animation: orbitPulse 6s ease-in-out infinite;
-}
-@keyframes orbitPulse {
-  0% { opacity: 0.2; }
-  50% { opacity: 0.5; }
-  100% { opacity: 0.2; }
-}
-
-body.rainbowgrid-bg {
-  background: repeating-linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet, red);
-  background-size: 400% 100%;
-  animation: rainbowFlow 20s linear infinite;
-}
-@keyframes rainbowFlow {
-  0% { background-position: 0% 0; }
-  100% { background-position: 400% 0; }
-}
-
-
-@media (max-width: 768px) {
-  .container {
-    width: 100%;
-    left: 0 !important;
-    top: 0 !important;
-    transform: none !important;
-    padding: 1rem;
-    position: relative !important;
-  }
-
-  .time {
-    font-size: 4rem !important;
-  }
-
-  .countdown {
-    font-size: 3rem !important;
-  }
-
-  .message {
-    font-size: 2rem !important;
-  }
-
-  .controls {
-    flex-direction: column;
-    align-items: flex-start;
-    overflow-y: auto;
-    max-height: 90vh;
-    font-size: 0.9rem;
-  }
-
-  .fullscreen-btn {
-    font-size: 0.8rem;
-    padding: 0.3rem 0.6rem;
-  }
-
-  .day {
-    font-size: 1.2rem !important;
-  }
-
-  .lunch-indicator {
-    font-size: 1.5rem !important;
-  }
-}
-
-
-@media (max-width: 768px) {
-  .day:not(.today) {
-    display: none !important;
-  }
-}
-
-@media (max-width: 768px) {
-  .container {
-    width: 100vw;
-    height: auto;
-    max-width: 100%;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    transform: none !important;
-    padding: 1rem;
-  }
-
-  .time {
-    font-size: 4rem !important;
-  }
-
-  .countdown {
-    font-size: 3rem !important;
-  }
-
-  .message {
-    font-size: 2rem !important;
-  }
-
-  .controls {
-    flex-direction: column;
-    align-items: flex-start;
-    overflow-y: auto;
-    max-height: 90vh;
-    font-size: 0.9rem;
-  }
-
-  .fullscreen-btn {
-    font-size: 0.8rem;
-    padding: 0.3rem 0.6rem;
-  }
-
-  .day:not(.today) {
-    display: none !important;
-  }
-
-  .day.today {
-    font-size: 1.2rem !important;
-  }
-
-  .lunch-indicator {
-    font-size: 1.5rem !important;
-  }
-}
-
-
-@media (max-width: 768px) {
-  .controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    font-size: 0.9rem;
-    padding: 0.5rem;
-  }
-
-  .controls label {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-  }
-
-  .controls input,
-  .controls select {
-    width: 100%;
-    font-size: 1rem;
-  }
-
-  .day:not(.today) {
-    display: none !important;
-  }
-
-  .day.today {
-    font-size: 1.2rem !important;
-  }
-
-  summary {
-    font-size: 1.1rem;
-    margin-bottom: 0.3rem;
-  }
-
-  details {
-    width: 100%;
-  }
-}
-
-@media screen and (max-width: 768px), screen and (orientation: landscape) and (max-height: 500px) {
-  .day:not(.today) {
-    display: none !important;
-  }
-}
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  #displayContainer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
-}
-  .time {
-    font-size: 20vh !important;
-    line-height: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: var(--accent-color);
-  }
-  .countdown {
-    font-size: 5vh !important;
-    margin-top: 1rem;
-  }
-  .day-list {
-    display: none !important;
-  }
-}
-
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  .time {
-    display: none !important;
-  }
-  .stacked-clock {
-    display: flex !important;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 20vw;
-    color: var(--accent-color);
-    font-weight: bold;
-    height: 70vh;
-  }
-  .stacked-part {
-    line-height: 1;
-  }
-  .stacked-ampm {
-    font-size: 5vw;
-    position: absolute;
-    bottom: 2vh;
-    right: 4vw;
-  }
-}
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  .stacked-clock {
-    height: 80vh;
-    font-size: 24vw;
-  }
-  .stacked-ampm {
-    font-size: 5vw;
-    bottom: 1vh;
-  }
-  .countdown {
-    margin-top: 1vh;
-  }
-}
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  .stacked-clock {
-    height: 100vh;
-    font-size: 25vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: var(--accent-color);
-    font-weight: bold;
-  }
-  .stacked-part {
-    margin: 0;
-    padding: 0;
-    line-height: 0.9;
-  }
-  .stacked-ampm {
-    position: absolute;
-    top: 1vh;
-    right: 4vw;
-    font-size: 3vh;
-  }
-  .time {
-    display: none !important;
-  }
-  .day-list {
-    display: none !important;
-  }
-  .countdown {
-    font-size: 3vh !important;
-    margin-top: 1vh;
-  }
-  .message {
-    font-size: 2.5vh !important;
-  }
-}
-
-.pwa-mode .stacked-clock {
-  height: 100vh;
-  font-size: 30vh;
-}
-.pwa-mode .stacked-part {
-  line-height: 0.9;
-}
-.pwa-mode .stacked-ampm {
-  font-size: 4vh;
-  top: 1vh;
-}
-
-@media screen and (max-width: 768px) and (orientation: landscape) {
-  .message {
-    display: block !important;
-    font-size: 2.5vh !important;
-    margin-top: 1vh;
-    text-align: center;
-  }
-}
-
-@media screen and (max-width: 768px) and (orientation: landscape) {
-  .time {
-    font-size: 2rem !important;
-  }
-  .countdown {
-    font-size: 1.5rem !important;
-  }
-  .message {
-    font-size: 1.2rem !important;
-  }
-  .lunch-indicator {
-    font-size: 1rem !important;
-  }
-}
-
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  #displayContainer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
-}
-}
-
-
-@media screen and (max-width: 768px) {
-  .message {
-    max-height: 5vh;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  .message {
-    display: block !important;
-    font-size: 2.5vh !important;
-    max-height: none !important;
-    white-space: normal !important;
-    text-align: center;
-    margin-top: 1vh;
-    padding: 0 1rem;
-  }
-}
-
-
-@media screen and (max-width: 768px) and (orientation: portrait) {
-  #displayContainer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
-}
-
-  #eventMessage,
-  #statusMessage {
-    display: block !important;
-    font-size: 2.2vh !important;
-    white-space: normal !important;
-    text-align: center;
-    margin: 1vh 0 !important;
-    padding: 0 1rem;
-  }
-
-  body.mobile-portrait .stacked-clock {
-    padding-top: 2vh !important;
-    padding-bottom: 2vh !important;
-    height: auto !important;
-    max-height: 60vh;
-  }
-}
-
-
-.controls {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 300px;
-  height: 100vh;
-  background-color: #1e1e1e;
-  padding: 1rem;
-  overflow-y: auto;
-  display: block !important;
-  z-index: 1000;
-  font-family: system-ui, sans-serif;
-  border-right: 1px solid #333;
-  box-shadow: 2px 0 10px rgba(0,0,0,0.5);
-}
-
-.controls details {
-  margin-bottom: 1rem;
-  background: #2a2a2a;
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid #444;
-}
-
-.controls summary {
-  font-weight: bold;
-  font-size: 1rem;
-  cursor: pointer;
-  color: var(--accent-color);
-  margin-bottom: 0.5rem;
-}
-
-.controls label {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
-  color: #ccc;
-}
-
-.controls input,
-.controls select {
-  background: #121212;
-  color: var(--accent-color);
-  border: 1px solid var(--accent-color);
-  padding: 0.4rem;
-  border-radius: 0.3rem;
-  font-size: 1rem;
-}
-
-#displayContainer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
-}
-
-
-#hamburger {
-  position: fixed;
-  top: 1rem;
-  
-  position: fixed;
-  top: 1rem;
-  left: 1rem;
-  background: #1e1e1e;
-  border: 1px solid #444;
-  color: var(--accent-color);
-  padding: 0.5rem 0.75rem;
-  font-size: 1.5rem;
-  cursor: pointer;
-  z-index: 2000;
-  border-radius: 0.3rem;
-}
-
-#hamburger.hidden {
-  display: none;
-}
-
-body.menu-hidden .controls {
-  transform: translateX(-100%);
-}
-
-.controls {
-  transition: transform 0.3s ease;
-}
-
-
-#hamburger {
-  transition: left 0.3s ease;
-  left: 310px; /* aligned near sidebar */
-}
-
-body.menu-hidden #hamburger {
-  left: 10px; /* back to edge when menu is hidden */
-}
-
-
-
-
-.controls input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 1px;
-  background: var(--accent-color);
-  border-radius: 1px;
-  outline: none;
-  margin: 0.5rem 0;
-  padding: 0;
-  border: none;
-}
-
-.controls input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  cursor: pointer;
-  margin-top: -4.5px;
-  box-shadow: 0 0 2px rgba(255,255,255,0.5);
-}
-
-.controls input[type="range"]::-moz-range-track {
-  height: 1px;
-  background: var(--accent-color);
-  border-radius: 1px;
-}
-
-.controls input[type="range"]::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  border: none;
-  cursor: pointer;
-  box-shadow: 0 0 2px rgba(255,255,255,0.5);
-}
-
-@media (max-width: 768px) {
-  .controls input[type="range"] {
-    height: 3px;
-  }
-
-  .controls input[type="range"]::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-    margin-top: -8.5px;
-  }
-
-  .controls input[type="range"]::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-  }
-}
-
-
-  .controls input[type="range"]::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-    margin-top: -8.5px;
-  }
-
-  .controls input[type="range"]::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-  }
-}
-
-#dayList {
-  margin-bottom: 0 !important;
-}
-
-#statusMessage,
-#eventMessage,
-#countdown,
-#eventCountdown,
-#currentTime {
-  margin: 0 !important;
-  padding: 0 !important;
-  line-height: 1 !important;
-}
-
-#dayList {
-  margin-bottom: 0 !important;
-  padding-bottom: 0 !important;
-  line-height: 1 !important;
-}
-
-#statusMessage,
-#eventMessage,
-#countdown,
-#eventCountdown,
-#currentTime {
-  margin: 0 !important;
-  padding: 0 !important;
-  line-height: 1.1 !important;
-}
-
-#stackedContent > * {
-  margin: 0.1rem 0 !important;
-}
-
-@keyframes floatChaos {
-  from {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
-  to {
-    transform: translate(var(--dx), var(--dy)) rotate(1turn);
-    opacity: 0.75;
-  }
-}
-.berserker .berserker-char {
-  display: inline-block;
-  animation: floatChaos 3s infinite ease-in-out alternate;
-}
-
-</style>
-<style>
-#daySelector {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-#daySelector label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 0.8rem;
-  min-width: 1.8em;
-}
-#daySelector input[type="checkbox"] {
-  margin-bottom: 0.1rem;
-}
+:root {
+  --bg: #121212; --fg: #ffffff; --accent: #ffff00;
+  --font: monospace; --weight: normal; --style: normal;
+  --clock: 8rem; --count: 5rem; --msg: 3rem; --day: 2rem; --gap: 1.5vh;
+  --p-clock: 16rem; --p-msg: 2.2vh; --p-top: 4vh; --p-bot: 10vh; --p-gap: 1.5vh;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --line: color-mix(in srgb, var(--fg) 14%, transparent);
+  --dim: color-mix(in srgb, var(--fg) 45%, transparent);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font); font-weight: var(--weight); font-style: var(--style);
+  -webkit-font-smoothing: antialiased;
+  transition: opacity 2s;
+}
+body.idle { cursor: none; }
+body.dimmed { opacity: .3; }
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- Display ---------- */
+#stage { position: fixed; inset: 0; display: grid; place-items: center; }
+#face {
+  display: flex; flex-direction: column; align-items: center; gap: var(--gap);
+  text-align: center; line-height: 1; font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+#face > :empty { display: none; }
+#date { font-size: calc(var(--day) * .8); color: var(--dim); letter-spacing: .05em; }
+#days { display: flex; gap: .5em; font-size: var(--day); color: var(--dim); }
+#days .today { color: var(--fg); font-weight: bold; }
+#time { font-size: var(--clock); white-space: nowrap; }
+#time .ampm { font-size: .4em; margin-left: .25em; color: var(--dim); }
+#stack { display: none; }
+.count { font-size: var(--count); color: var(--accent); }
+.label { font-size: var(--msg); color: var(--accent); max-width: 90vw; }
+#lunch { font-size: calc(var(--msg) * .7); color: var(--accent); letter-spacing: .1em; }
+
+/* Phones held upright: stacked digits */
+body.portrait #time, body.portrait #days { display: none; }
+body.portrait #stack {
+  display: flex; flex-direction: column; align-items: center;
+  font-size: min(var(--p-clock), 19vh, 66vw); line-height: .9; font-weight: bold; color: var(--accent);
+}
+body.portrait #face { gap: var(--p-gap); padding: var(--p-top) 0 var(--p-bot); }
+body.portrait #date { font-size: calc(var(--p-msg) * 1.2); }
+body.portrait .count { font-size: calc(var(--p-msg) * 1.5); }
+body.portrait .label, body.portrait #lunch { font-size: var(--p-msg); }
+
+/* Anti burn-in */
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(var(--amp), calc(var(--amp) * -.6)); }
+  50% { transform: translate(calc(var(--amp) * -.4), var(--amp)); }
+  75% { transform: translate(calc(var(--amp) * -1), calc(var(--amp) * -.3)); }
+}
+body.drift #face { animation: drift var(--dur) ease-in-out infinite; }
+
+/* ---------- Chrome (icons + menu) ---------- */
+.icon {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); z-index: 20;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  background: none; border: 0; color: var(--fg); opacity: .45; cursor: pointer;
+  transition: opacity .4s;
+}
+.icon:hover, .icon:focus-visible { opacity: 1; }
+.icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+#menuBtn { left: 12px; }
+#fsBtn { right: 12px; }
+body.idle .icon { opacity: 0; pointer-events: none; }
+
+#menu {
+  position: fixed; inset: 0 auto 0 0; z-index: 10; width: min(320px, 100vw);
+  padding: 64px 24px 24px; overflow-y: auto;
+  background: color-mix(in srgb, var(--bg) 94%, var(--fg));
+  border-right: 1px solid var(--line);
+  font: 13px/1.4 var(--ui); color: var(--fg);
+  transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s;
+}
+body.menu-open #menu { transform: none; visibility: visible; transition: transform .25s ease; }
+body.menu-open .icon { opacity: .8; pointer-events: auto; }
+
+#menu details { border-top: 1px solid var(--line); }
+#menu summary {
+  list-style: none; cursor: pointer; padding: 14px 0;
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim);
+  display: flex; justify-content: space-between;
+}
+#menu summary::-webkit-details-marker { display: none; }
+#menu summary::after { content: "+"; }
+#menu details[open] summary::after { content: "\2013"; }
+#menu summary:hover { color: var(--fg); }
+#menu .body { display: grid; gap: 10px; padding-bottom: 18px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
+.row > span { color: color-mix(in srgb, var(--fg) 75%, transparent); }
+.note { color: var(--dim); font-size: 12px; }
+
+#menu input[type=text], #menu input[type=time], #menu select {
+  background: transparent; border: 0; border-bottom: 1px solid var(--line);
+  padding: 3px 0; outline: none; color-scheme: dark;
+}
+#menu input[type=text] { width: 100%; }
+#menu select { max-width: 150px; cursor: pointer; }
+#menu select option { background: var(--bg); color: var(--fg); }
+#menu input:focus, #menu select:focus { border-bottom-color: var(--accent); }
+#menu input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin: 0; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 2px; background: transparent;
+}
+#menu input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+#menu input[type=checkbox]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+#menu input::-webkit-calendar-picker-indicator { opacity: .4; cursor: pointer; }
+#menu input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 140px; height: 16px; background: transparent; cursor: pointer;
+}
+#menu input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--line); }
+#menu input[type=range]::-moz-range-track { height: 1px; background: var(--line); }
+#menu input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--accent); border: 0;
+}
+#menu input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 0; }
+#menu input[type=color] {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border: 1px solid var(--line);
+  border-radius: 50%; padding: 0; background: none; cursor: pointer; overflow: hidden;
+}
+#menu input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+#menu input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+#menu input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+
+.link {
+  background: none; border: 0; padding: 0; cursor: pointer; color: var(--dim);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line);
+}
+.link:hover { color: var(--fg); }
+.links { display: flex; gap: 16px; }
+
+#newEvent { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
+#newEvent button { background: none; border: 1px solid var(--line); padding: 2px 10px; cursor: pointer; border-radius: 2px; }
+#newEvent button:hover { border-color: var(--accent); color: var(--accent); }
+#dayPick { display: flex; justify-content: space-between; }
+#dayPick button {
+  width: 28px; height: 24px; background: none; border: 0; cursor: pointer; color: var(--dim);
+  border-bottom: 1px solid transparent;
+}
+#dayPick button[aria-pressed=true] { color: var(--accent); border-bottom-color: var(--accent); }
+#events { list-style: none; display: grid; gap: 6px; }
+#events li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; }
+#events li strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#events li span { color: var(--dim); font-variant-numeric: tabular-nums; }
+#events li button { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 15px; line-height: 1; }
+#events li button:hover { color: var(--fg); }
+
+#menu footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
+#menu footer a { color: var(--dim); text-underline-offset: 3px; text-decoration-color: var(--line); }
+#menu footer a:hover { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { #menu { transition: none; } }
 </style>
 </head>
 <body>
-<button id="hamburger">☰</button>
-<div class="controls" id="controlsMenu">
-<details>
-<summary>Program</summary>
-<div id="programToggles" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem;">
-<label>24 Hour Clock:
-    <input id="twentyFourHourToggle" type="checkbox"/>
-</label>
-</div>
-<label>Start Time:
-    <input id="startTimeInput" type="time" value="08:30">
-</input></label>
-<label>Lunch Start:
-    <input id="lunchStartInput" type="time" value="11:30"/>
-</label>
-<label>Lunch End:
-    <input id="lunchEndInput" type="time" value="12:30"/>
-</label>
-<label>End Time:
-    <input id="endTimeInput" type="time" value="17:30"/>
-</label>
-<label>Custom Message:
-    <input id="customMessageToggle" type="checkbox"/>
-</label>
-<label>
-<input id="customMessageInput" type="text" value="PLEASE DO NOT DISTURB"/><br/><button onclick="generateRandomMessage()" style="margin-top:6px; font-size:0.9rem;">🎲 Generate Message</button>
-</label>
-<label>Show Custom Events:
-    <input checked="" id="customEventToggle" type="checkbox"/>
-</label>
-<label>Custom Events:</label>
-<div id="eventInputRow" style="display:flex; flex-wrap:wrap; gap: 0.5rem; margin-bottom:0.5rem;">
-<input id="eventNameInput" placeholder="Event Name" style="flex:1.2; min-width:120px;" type="text">
-<input id="eventTimeInput" style="flex:1.5; min-width:80px;" type="time"/>
-<button id="addEventButton" type="button">Add</button>
-</input></div>
-<div id="daySelector" style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.25rem; margin-bottom:0.5rem;"><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="0"/><span style="display:inline-block; width:1.25em;">S</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="1"/><span style="display:inline-block; width:1.25em;">M</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="2"/><span style="display:inline-block; width:1.25em;">T</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="3"/><span style="display:inline-block; width:1.25em;">W</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="4"/><span style="display:inline-block; width:1.25em;">T</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="5"/><span style="display:inline-block; width:1.25em;">F</span></label><label style="font-size:0.85rem; display:flex; flex-direction:column; align-items:center; min-width:1.8em;"><input class="event-day" type="checkbox" value="6"/><span style="display:inline-block; width:1.25em;">S</span></label></div>
-<div style="margin-bottom: 0.5rem;">
-<button onclick="exportEvents()">📤 Export Events</button>
-<input accept=".json" id="importFile" onchange="importEvents(event)" style="display:none" type="file"/>
-<button onclick="document.getElementById('importFile').click()">📥 Import Events</button>
-</div>
-<ul id="eventList" style="list-style:none; padding-left:0; color:#ccc; font-size:0.85rem;"></ul>
-</details>
-<details>
-<summary>Settings</summary>
-<label>Font:
-    <select id="fontFamilyPicker">
-<option value="Arial, sans-serif">Arial</option>
-<option value="Calibri, sans-serif">Calibri</option>
-<option value="Cambria, serif">Cambria</option>
-<option value="Candara, sans-serif">Candara</option>
-<option value="'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif">Comic Sans MS</option>
-<option value="Consolas, monospace">Consolas</option>
-<option value="'Courier New', monospace">Courier New</option>
-<option value="'Franklin Gothic Medium', sans-serif">Franklin Gothic Medium</option>
-<option value="Garamond, serif">Garamond</option>
-<option value="Georgia, serif">Georgia</option>
-<option value="'Gill Sans', sans-serif">Gill Sans</option>
-<option value="Helvetica, sans-serif">Helvetica</option>
-<option value="Impact, fantasy">Impact</option>
-<option value="'Lucida Console', monospace">Lucida Console</option>
-<option value="Monaco, monospace">Monaco</option>
-<option selected="" value="monospace">Monospace</option>
-<option value="Optima, sans-serif">Optima</option>
-<option value="'Palatino Linotype', serif">Palatino Linotype</option>
-<option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Segoe UI</option>
-<option value="Tahoma, sans-serif">Tahoma</option>
-<option value="'Times New Roman', serif">Times New Roman</option>
-<option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-<option value="Verdana, sans-serif">Verdana</option>
-<option value="float">Float</option>
-<option value="wiggle">Wiggle</option>
-<option value="warp">Warp</option>
-<option value="twist">Twist</option>
-<option value="pulse">Pulse</option>
-<option value="slide">Slide</option>
-</select>
-</label>
-<label>
-<input id="boldToggle" type="checkbox"/> Bold
-</label>
-<label>
-<input id="italicToggle" type="checkbox"/> Italic
-</label>
-<label>Clock Size:
-        <input id="clockFontSizePicker" max="20" min="1" step="0.5" type="range" value="8"> </input></label>
-<label>Countdown Size:
-        <input id="countdownFontSizePicker" max="20" min="1" step="0.5" type="range" value="5"> </input></label>
-<label>Message Size:
-        <input id="messageFontSizePicker" max="20" min="1" step="0.5" type="range" value="3"> </input></label>
-<label>Lunch Size:
-        <input id="lunchFontSizePicker" max="20" min="1" step="0.5" type="range" value="2"/> </label>
-<div class="control-group">
-<label for="weekdayScaleSlider">Highlighted Weekday Scale:</label>
-<input id="weekdayScaleSlider" max="2.5" min="0.5" step="0.1" type="range" value="1"/>
-</div>
-<label>Desktop Padding Between Sections:<input id="desktopSpacingSlider" max="10" min="0" step="0.1" type="range" value="1.5"/></label><fieldset class="control-group"><legend>Colors</legend><label>Font Color:<input id="fontColorPicker" type="color" value="#ffffff"/></label><label>Highlight Color:<input id="colorPicker" type="color" value="#ffff00"/></label><label>Background Color:<input id="bgColorPicker" type="color" value="#121212"/></label></fieldset></details>
-<details>
-<summary>Mobile</summary>
-<label>Portrait Clock Size:
-    <input id="portraitClockSize" max="25" min="1" step="0.1" type="range" value="16"/>
-</label>
-<label>Portrait Message Size:
-    <input id="portraitMessageSize" max="10" min="1" step="0.1" type="range" value="2.2"/>
-</label>
-<label>Portrait Top Padding:
-    <input id="portraitTopPadding" max="20" min="0" step="0.5" type="range" value="4"/>
-</label>
-<label>Portrait Bottom Padding:
-    <input id="portraitBottomPadding" max="20" min="0" step="0.5" type="range" value="10"/>
-</label>
-<label>Vertical Padding Between Sections:<input id="mobileSpacingSlider" max="10" min="0" step="0.1" type="range" value="1.5"/></label></details>
-<details>
-<summary>Effects</summary>
-<label>Berserker Mode:
-  <input id="berserkerToggle" type="checkbox"/>
-</label>
-<label>Anti-Burn:
-    <select id="antiBurnMode">
-<option value="off">Standard</option>
-<option value="shift">Pixel Shift</option>
-<option value="dim">Idle Dim</option>
-<option selected="" value="bounce">Bounce</option>
-<option value="float">Float</option>
-<option value="wiggle">Wiggle</option>
-<option value="warp">Warp</option>
-<option value="twist">Twist</option>
-<option value="shimmer">Shimmer</option>
-<option value="pulse">Pulse</option>
-<option value="slide">Slide</option>
-</select>
-</label>
-<label>Anti-Burn Intensity:
-  <input id="antiBurnIntensity" max="20" min="1" step="1" type="range" value="10">
-</input></label>
-<div style="display:none;"><label>Bounce Speed:
-    <select id="bounceSpeedPicker">
-<option value="1">Slowest</option>
-<option value="5">Slow</option>
-<option selected="" value="10">Normal</option>
-<option value="15">Fast</option>
-<option value="20">Fastest</option>
-<option value="float">Float</option>
-<option value="wiggle">Wiggle</option>
-<option value="warp">Warp</option>
-<option value="twist">Twist</option>
-<option value="shimmer">Shimmer</option>
-<option value="pulse">Pulse</option>
-<option value="slide">Slide</option>
-</select>
-</label></div>
-<label>Random Bounce Color:
-    <input id="randomColorToggle" type="checkbox"/>
-</label>
-<label>Screen Effect:
-    <select id="screenEffectPicker">
-<option value="none">None</option>
-<option value="matrix">Matrix Rain</option>
-<option value="scanlines">Scanlines</option>
-<option value="static">Static Noise</option>
-<option value="vignette">Vignette Glow</option>
-<option value="blur">Warped Blur</option>
-<option value="grid">Retro Grid</option>
-<option value="pulse">Pulsing Background</option>
-<option value="cycle">Color Cycle</option>
-<option value="glitch">Glitch Flicker</option>
-<option value="glow">Halo Glow</option>
-<option value="float">Float</option>
-<option value="wiggle">Wiggle</option>
-<option value="warp">Warp</option>
-<option value="twist">Twist</option>
-<option value="shimmer">Shimmer</option>
-<option value="pulse">Pulse</option>
-<option value="slide">Slide</option>
-</select>
-</label>
-<label>Background Animation:
-    <select id="backgroundAnimationPicker">
-<option value="none">None</option>
-<option value="gradient">Moving Gradient</option>
-<option value="scanlineglow">Scanline Glow</option>
-<option value="radialdark">Radial Pulse</option>
-<option value="rgbshift">RGB Shift</option>
-<option value="neonflow">Neon Flow</option>
-<option value="moondust">Moon Dust</option>
-<option value="darkwaves">Dark Waves</option>
-<option value="synthgrid">Synth Grid</option>
-<option value="auroradrift">Aurora Drift</option>
-<option value="kaleidopulse">Kaleido Pulse</option>
-<option value="circuitflow">Circuit Flow</option>
-<option value="blackice">Black Ice Shards</option>
-<option value="lasergrid">Laser Grid</option>
-<option value="kaleidoscope">Kaleidoscope</option>
-<option value="infinitetunnel">Infinite Tunnel</option>
-<option value="plasmawave">Static Plasma Waves</option>
-<option value="pixelrain">Pixel Rain</option>
-<option value="starfield">Starfield Parallax</option>
-<option value="deepspaceclouds">Deep Space Clouds</option>
-<option value="auroraborealis">Aurora Borealis</option>
-<option value="blobmorph">Morphing Blobs</option>
-<option value="nebulae">Color Shifting Nebulae</option>
-<option value="filmgrain">Film Grain</option>
-<option value="crtglow">CRT Glow</option>
-<option value="dust">Animated Dust</option>
-<option value="wireframe">Wireframe Grid</option>
-<option value="hexagons">Flowing Hexagons</option>
-<option value="rings">Concentric Rings</option>
-<option value="glitchpulse">Glitch Pulse</option>
-<option value="ledshimmer">LED Shimmer</option>
-<option value="orbitals">Soft Glow Orbitals</option>
-<option value="rainbowgrid">Rainbow Grid</option>
-<option value="float">Float</option>
-<option value="wiggle">Wiggle</option>
-<option value="warp">Warp</option>
-<option value="twist">Twist</option>
-<option value="shimmer">Shimmer</option>
-<option value="pulse">Pulse</option>
-<option value="slide">Slide</option>
-</select>
-</label>
-</details>
-</div>
-<button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullScreen()">Fullscreen</button>
-<div id="displayWrapper"><div class="container" id="displayContainer">
-<div id="stackedContent" style="display: flex; flex-direction: column; align-items: center;"><div id="monthDayDisplay" style="font-size: 2rem; margin-bottom: 0.5rem;"></div>
-<div class="day-list" id="dayList"></div><div class="stacked-clock" id="stackedClock">
-<div class="stacked-part" id="stackedHours">--</div>
-<div class="stacked-part" id="stackedMinutes">--</div>
-<div class="stacked-part" id="stackedSeconds">--</div>
-</div><div class="time" id="currentTime">--:--:--</div><div class="countdown" id="countdown">--:--:--</div><div class="message" id="statusMessage"></div><div class="lunch-indicator" id="lunchIndicator"></div><div class="countdown" id="eventCountdown"></div><div class="message" id="eventMessage"></div></div></div></div>
+
+<main id="stage" aria-live="off">
+  <div id="face">
+    <div id="date"></div>
+    <div id="days"></div>
+    <div id="time"></div>
+    <div id="stack"></div>
+    <div id="workCount" class="count"></div>
+    <div id="workLabel" class="label"></div>
+    <div id="lunch"></div>
+    <div id="eventCount" class="count"></div>
+    <div id="eventLabel" class="label"></div>
+  </div>
+</main>
+
+<button id="menuBtn" class="icon" type="button" aria-label="Settings (M)" aria-controls="menu" aria-expanded="false">
+  <svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+</button>
+<button id="fsBtn" class="icon" type="button" aria-label="Fullscreen (F)">
+  <svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>
+</button>
+
+<aside id="menu" aria-label="Settings">
+  <details open>
+    <summary>Workday</summary>
+    <div class="body">
+      <label class="row"><span>Start</span><input type="time" data-key="startTime"></label>
+      <label class="row"><span>Lunch starts</span><input type="time" data-key="lunchStart"></label>
+      <label class="row"><span>Lunch ends</span><input type="time" data-key="lunchEnd"></label>
+      <label class="row"><span>End</span><input type="time" data-key="endTime"></label>
+      <p class="note">Counts down to the end of the day, Monday to Friday.</p>
+      <label class="row"><span>Custom message</span><input type="checkbox" data-key="customMessageToggle"></label>
+      <input type="text" data-key="customMessageInput" placeholder="PLEASE DO NOT DISTURB" aria-label="Custom message text">
+    </div>
+  </details>
+
+  <details>
+    <summary>Events</summary>
+    <div class="body">
+      <label class="row"><span>Show next event</span><input type="checkbox" data-key="showEvents"></label>
+      <div id="newEvent">
+        <input type="text" id="eventName" placeholder="Event name" aria-label="Event name">
+        <input type="time" id="eventTime" aria-label="Event time">
+        <button type="button" id="addEvent">Add</button>
+      </div>
+      <div id="dayPick" role="group" aria-label="Repeat on"></div>
+      <p class="note">Pick days, or none for every day.</p>
+      <ul id="events"></ul>
+      <div class="links">
+        <button type="button" class="link" id="exportEvents">Export</button>
+        <button type="button" class="link" id="importBtn">Import</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Look</summary>
+    <div class="body">
+      <label class="row"><span>Font</span><select data-key="fontFamily">
+        <option value="monospace">Monospace</option>
+        <option value="system-ui, -apple-system, 'Segoe UI', sans-serif">System</option>
+        <option value="Helvetica, sans-serif">Helvetica</option>
+        <option value="Arial, sans-serif">Arial</option>
+        <option value="Futura, 'Century Gothic', sans-serif">Futura</option>
+        <option value="'Gill Sans', sans-serif">Gill Sans</option>
+        <option value="Optima, sans-serif">Optima</option>
+        <option value="Verdana, sans-serif">Verdana</option>
+        <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+        <option value="Impact, fantasy">Impact</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="Garamond, serif">Garamond</option>
+        <option value="'Palatino Linotype', serif">Palatino</option>
+        <option value="'Times New Roman', serif">Times</option>
+        <option value="'Courier New', monospace">Courier</option>
+        <option value="Consolas, monospace">Consolas</option>
+        <option value="Monaco, monospace">Monaco</option>
+        <option value="'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif">Comic Sans</option>
+      </select></label>
+      <label class="row"><span>Bold</span><input type="checkbox" data-key="bold"></label>
+      <label class="row"><span>Italic</span><input type="checkbox" data-key="italic"></label>
+      <label class="row"><span>24-hour</span><input type="checkbox" data-key="use24h"></label>
+      <label class="row"><span>Stardate</span><input type="checkbox" data-key="stardate"></label>
+      <label class="row"><span>Clock</span><input type="range" min="1" max="20" step="0.5" data-key="clockFontSize"></label>
+      <label class="row"><span>Countdown</span><input type="range" min="1" max="20" step="0.5" data-key="countdownFontSize"></label>
+      <label class="row"><span>Message</span><input type="range" min="1" max="20" step="0.5" data-key="messageFontSize"></label>
+      <label class="row"><span>Weekdays</span><input type="range" min="0.5" max="2.5" step="0.1" data-key="weekdayScale"></label>
+      <label class="row"><span>Spacing</span><input type="range" min="0" max="10" step="0.1" data-key="desktopSpacing"></label>
+      <label class="row"><span>Text</span><input type="color" data-key="fontColor"></label>
+      <label class="row"><span>Accent</span><input type="color" data-key="color"></label>
+      <label class="row"><span>Background</span><input type="color" data-key="bgColor"></label>
+    </div>
+  </details>
+
+  <details>
+    <summary>Phone</summary>
+    <div class="body">
+      <p class="note">Used when a phone is held upright.</p>
+      <label class="row"><span>Clock</span><input type="range" min="1" max="25" step="0.1" data-key="portraitClockSize"></label>
+      <label class="row"><span>Text</span><input type="range" min="1" max="10" step="0.1" data-key="portraitMessageSize"></label>
+      <label class="row"><span>Spacing</span><input type="range" min="0" max="10" step="0.1" data-key="mobileSpacing"></label>
+      <label class="row"><span>Top padding</span><input type="range" min="0" max="20" step="0.5" data-key="portraitTopPadding"></label>
+      <label class="row"><span>Bottom padding</span><input type="range" min="0" max="20" step="0.5" data-key="portraitBottomPadding"></label>
+    </div>
+  </details>
+
+  <details>
+    <summary>Burn-in</summary>
+    <div class="body">
+      <label class="row"><span>Mode</span><select data-key="antiBurnMode">
+        <option value="off">Off</option>
+        <option value="shift">Pixel shift</option>
+        <option value="float">Drift</option>
+        <option value="bounce">Bounce</option>
+        <option value="dim">Dim when idle</option>
+      </select></label>
+      <label class="row"><span>Intensity</span><input type="range" min="1" max="20" step="1" data-key="antiBurnIntensity"></label>
+      <label class="row" id="bounceColorRow"><span>New color each bounce</span><input type="checkbox" data-key="randomColorToggle"></label>
+    </div>
+  </details>
+
+  <footer>
+    <span>Free. Settings stay in this browser. Keys: M menu, F fullscreen.</span>
+    <span><a href="https://adamslechta.com" target="_blank" rel="noopener">Made by Adam Slechta</a> &middot; <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a></span>
+    <span><button type="button" class="link" id="reset">Reset settings</button> &middot; <span id="version"></span></span>
+  </footer>
+</aside>
+
 <script>
-// Detect PWA mode and apply class for custom styling
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandalone) {
-  document.body.classList.add("pwa-mode");
-}
-
-
-    const days = ['SUN', 'MON', 'TUES', 'WED', 'THURS', 'FRI', 'SAT'];
-    const dayList = document.getElementById('dayList');
-    dayList.innerHTML = days.map((day, i) =>
-      `<span class="day${i === new Date().getDay() ? ' today' : ''}">${day}</span>`).join('');
-
-    function updateTime() {
-      const now = new Date();
-      
-    const use24h = document.getElementById('twentyFourHourToggle')?.checked;
-const hNow = now.getHours();
-const hText = use24h ? String(hNow).padStart(2, '0') : String(hNow % 12 || 12).padStart(2, '0');
-const mText = String(now.getMinutes()).padStart(2, '0');
-const sText = String(now.getSeconds()).padStart(2, '0');
-const ampm = use24h ? '' : (hNow >= 12 ? ' PM' : ' AM');
-document.getElementById('currentTime').textContent = hText + ':' + mText + ':' + sText + ampm;
-
-    // Update stacked clock too
-    const h = now.getHours();
-const use24hStacked = document.getElementById('twentyFourHourToggle')?.checked;
-const hours = String(use24hStacked ? h : (h % 12 || 12)).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-
-    document.getElementById('stackedHours').textContent = hours;
-    document.getElementById('stackedMinutes').textContent = minutes;
-    document.getElementById('stackedSeconds').textContent = seconds;
-    
-
-      
-      const startInput = document.getElementById('startTimeInput').value.split(':');
-      const endInput = document.getElementById('endTimeInput').value.split(':');
-      const lunchStartInput = document.getElementById('lunchStartInput').value.split(':');
-      const lunchEndInput = document.getElementById('lunchEndInput').value.split(':');
-
-      const start = new Date();
-      start.setHours(parseInt(startInput[0]), parseInt(startInput[1]), 0, 0);
-      const end = new Date();
-      end.setHours(parseInt(endInput[0]), parseInt(endInput[1]), 0, 0);
-      const lunchStart = new Date();
-      lunchStart.setHours(parseInt(lunchStartInput[0]), parseInt(lunchStartInput[1]), 0, 0);
-      const lunchEnd = new Date();
-      lunchEnd.setHours(parseInt(lunchEndInput[0]), parseInt(lunchEndInput[1]), 0, 0);
-    
-
-      const messageEl = document.getElementById('statusMessage');
-      const countdownEl = document.getElementById('countdown');
-      const lunchEl = document.getElementById('lunchIndicator');
-
-      lunchEl.textContent = (now >= lunchStart && now < lunchEnd) ? 'LUNCH TIME' : '';
-
-      const useCustom = document.getElementById('customMessageToggle').checked;
-      const customMessage = document.getElementById('customMessageInput').value;
-
-      if (now >= start && now <= end && now.getDay() >= 1 && now.getDay() <= 5) {
-        const totalSeconds = Math.floor((end - now) / 1000);
-        const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const seconds = String(totalSeconds % 60).padStart(2, '0');
-        countdownEl.textContent = `${hours}:${minutes}:${seconds}`;
-        messageEl.textContent = useCustom ? customMessage : 'Time left in workday';
-      } else {
-        countdownEl.textContent = '';
-        messageEl.textContent = useCustom ? customMessage : '';
-      }
-    }
-
-    document.getElementById('fontFamilyPicker').addEventListener('change', function () {
-      document.body.style.fontFamily = this.value;
-    });
-
-    document.getElementById('colorPicker').addEventListener('input', function () {
-      document.documentElement.style.setProperty('--accent-color', this.value);
-    });
-
-    
-function toggleFullScreen() {
-  const docEl = document.documentElement;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    if (docEl.requestFullscreen) {
-      docEl.requestFullscreen();
-    } else if (docEl.webkitRequestFullscreen) {
-      docEl.webkitRequestFullscreen(); // Safari
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen(); // Safari
-    }
-  }
-}
-
-
-    // Smooth bounce variables
-    let bounceSpeed = 10;
-    document.getElementById('bounceSpeedPicker').addEventListener('change', function () {
-      bounceSpeed = Number(this.value);
-    });
-
-    const container = document.getElementById('displayContainer');
-    let posX = 100, posY = 100;
-    let velX = 1, velY = 1;
-
-    function lerp(start, end, amt) {
-      return (1 - amt) * start + amt * end;
-    }
-
-    
-    function getRandomColor() {
-  const neonColors = [
-    '#39ff14', // Electric green
-    '#00ffff', // Aqua
-    '#ff00ff', // Fuchsia
-    '#ff073a', // Neon red
-    '#ffff00', // Bright yellow
-    '#ff69b4', // Hot pink
-    '#00ffcc', // Mint
-    '#ffb347', // Light orange
-    '#da70d6', // Orchid
-    '#00ff00'  // Lime
-  ];
-  return neonColors[Math.floor(Math.random() * neonColors.length)];
-}
-let lastColorChange = 0;
-const colorChangeCooldown = 500; // milliseconds
-
-function maybeChangeColor() {
-  const now = Date.now();
-  if (now - lastColorChange > colorChangeCooldown) {
-    document.documentElement.style.setProperty('--accent-color', getRandomColor());
-    lastColorChange = now;
-  }
-}
-
-function bounceLoop() {
-  const mode = document.getElementById('antiBurnMode')?.value || 'off';
-  if (mode !== 'bounce') {
-    requestAnimationFrame(bounceLoop);
-    return;
-  }
-
-  const intensity = parseFloat(document.getElementById("antiBurnIntensity").value);
-  const rect = container.getBoundingClientRect();
-  const containerWidth = rect.width || container.offsetWidth;
-  const containerHeight = rect.height || container.offsetHeight;
-  const maxX = window.innerWidth - containerWidth;
-  const maxY = window.innerHeight - containerHeight;
-
-  posX += velX * intensity * 0.1;
-  posY += velY * intensity * 0.1;
-
-  if (posX <= 0 || posX >= maxX) {
-    velX *= -1;
-    posX = Math.max(0, Math.min(posX, maxX));
-    if (document.getElementById('randomColorToggle').checked) {
-      maybeChangeColor();
-    }
-  }
-
-  if (posY <= 0 || posY >= maxY) {
-    velY *= -1;
-    posY = Math.max(0, Math.min(posY, maxY));
-    if (document.getElementById('randomColorToggle').checked) {
-      maybeChangeColor();
-    }
-  }
-
-  let smoothX = lerp(parseFloat(container.style.left) || posX, posX, 0.1);
-  let smoothY = lerp(parseFloat(container.style.top) || posY, posY, 0.1);
-
-  // Clamp smooth positions just in case
-  smoothX = Math.max(0, Math.min(smoothX, maxX));
-  smoothY = Math.max(0, Math.min(smoothY, maxY));
-
-  container.style.left = smoothX + 'px';
-  container.style.top = smoothY + 'px';
-  container.style.position = 'absolute';
-
-  requestAnimationFrame(bounceLoop);
-}
-
-    // Pixel shift + dim (still frame-based)
-    let offset = 0;
-    let idleTime = 0;
-    
-  const monthDayEl = document.getElementById("monthDayDisplay");
-  if (monthDayEl) {
-    const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-    const nowDate = new Date();
-    const formattedMonthDay = `${monthNames[nowDate.getMonth()]} ${String(nowDate.getDate()).padStart(2, '0')}`;
-    monthDayEl.textContent = formattedMonthDay;
-  }
-setInterval(() => {
-      
-const screenEffectPicker = document.getElementById('screenEffectPicker');
-screenEffectPicker.addEventListener('change', function () {
-  const value = this.value;
-  document.body.className = document.body.className.replace(/\beffect-\w+\b/g, '').trim(); // Remove existing effects
-  if (value !== 'none') {
-    document.body.classList.add('effect-' + value);
-  }
-});
-
-    
-document.getElementById('backgroundAnimationPicker').addEventListener('change', function () {
-  document.body.classList.remove('gradient-bg', 'scanlineglow-bg', 'radialdark-bg', 'rgbshift-bg', 'neonflow-bg', 'moondust-bg', 'darkwaves-bg', 'synthgrid-bg', 'auroradrift-bg', 'kaleidopulse-bg', 'circuitflow-bg', 'blackice-bg', 'lasergrid-bg', 'kaleidoscope-bg', 'infinitetunnel-bg', 'plasmawave-bg', 'pixelrain-bg', 'starfield-bg', 'deepspaceclouds-bg', 'auroraborealis-bg', 'blobmorph-bg', 'nebulae-bg', 'filmgrain-bg', 'crtglow-bg', 'dust-bg', 'wireframe-bg', 'hexagons-bg', 'rings-bg', 'glitchpulse-bg', 'ledshimmer-bg', 'orbitals-bg', 'rainbowgrid-bg');
-  if (this.value !== 'none') {
-    document.body.classList.add(this.value + '-bg');
-  }
-});
-
-function updateEventCountdown() {
-  const name = document.getElementById('eventNameInput').value.trim();
-  const time = document.getElementById('eventTimeInput').value;
-  const eventCountdown = document.getElementById('eventCountdown');
-  const eventMessage = document.getElementById('eventMessage');
-
-  if (!time) {
-    eventCountdown.textContent = '';
-    eventMessage.textContent = '';
-    return;
-  }
-
-  const now = new Date();
-  const [hours, minutes] = time.split(':');
-  const eventTime = new Date();
-  eventTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-
-  if (eventTime < now) {
-    eventCountdown.textContent = '';
-    eventMessage.textContent = '';
-    return;
-  }
-
-  const diffSeconds = Math.floor((eventTime - now) / 1000);
-  const h = String(Math.floor(diffSeconds / 3600)).padStart(2, '0');
-  const m = String(Math.floor((diffSeconds % 3600) / 60)).padStart(2, '0');
-  const s = String(diffSeconds % 60).padStart(2, '0');
-
-  eventCountdown.textContent = `${h}:${m}:${s}`;
-  eventMessage.textContent = name ? `${name}` : 'The Thing';
-}
-
-    updateTime();
-setInterval(updateTime, 1000);
-    
-      const mode = document.getElementById('antiBurnMode')?.value || 'off';
-      if (mode === 'shift') {
-        offset += 0.05;
-        const x = Math.sin(offset) * 5;
-        const y = Math.cos(offset) * 5;
-        container.style.top = '50%';
-        container.style.left = '50%';
-        container.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
-        container.style.position = 'absolute';
-      } else if (mode === 'dim') {
-        idleTime++;
-        if (idleTime > 15) document.body.style.opacity = '0.3';
-      } else if (mode !== 'bounce') {
-        document.body.style.opacity = '1';
-        container.style.top = '50%';
-        container.style.left = '50%';
-        container.style.transform = 'translate(-50%, -50%)';
-        container.style.position = 'absolute';
-      }
-    }, 1000);
-
-    // UI visibility
-    let hideTimeout;
-    const controls = document.getElementById('controlsMenu');
-    const fullscreenBtn = document.getElementById('fullscreenBtn');
-
-    function showMenus() {
-      controls.style.display = 'flex';
-      fullscreenBtn.style.display = 'block';
-      clearTimeout(hideTimeout);
-      hideTimeout = setTimeout(() => {
-        controls.style.display = 'none';
-        fullscreenBtn.style.display = 'none';
-      }, 20000); // <-- This number controls how soon the menu disappears (6000ms = 6 seconds)
-    }
-
-    document.addEventListener('mousemove', showMenus);
-    showMenus();
-
-    ['mousemove', 'keypress', 'click'].forEach(evt =>
-      document.addEventListener(evt, () => {
-        idleTime = 0;
-        document.body.style.opacity = '1';
-      })
-    );
-
-    
-document.getElementById('backgroundAnimationPicker').addEventListener('change', function () {
-  document.body.classList.remove('gradient-bg', 'scanlineglow-bg', 'radialdark-bg', 'rgbshift-bg', 'neonflow-bg', 'moondust-bg', 'darkwaves-bg', 'synthgrid-bg', 'auroradrift-bg', 'kaleidopulse-bg', 'circuitflow-bg', 'blackice-bg', 'lasergrid-bg', 'kaleidoscope-bg', 'infinitetunnel-bg', 'plasmawave-bg', 'pixelrain-bg', 'starfield-bg', 'deepspaceclouds-bg', 'auroraborealis-bg', 'blobmorph-bg', 'nebulae-bg', 'filmgrain-bg', 'crtglow-bg', 'dust-bg', 'wireframe-bg', 'hexagons-bg', 'rings-bg', 'glitchpulse-bg', 'ledshimmer-bg', 'orbitals-bg', 'rainbowgrid-bg');
-  if (this.value !== 'none') {
-    document.body.classList.add(this.value + '-bg');
-  }
-});
-
-function updateEventCountdown() {
-  const name = document.getElementById('eventNameInput').value.trim();
-  const time = document.getElementById('eventTimeInput').value;
-  const eventCountdown = document.getElementById('eventCountdown');
-  const eventMessage = document.getElementById('eventMessage');
-
-  if (!time) {
-    eventCountdown.textContent = '';
-    eventMessage.textContent = '';
-    return;
-  }
-
-  const now = new Date();
-  const [hours, minutes] = time.split(':');
-  const eventTime = new Date();
-  eventTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-
-  if (eventTime < now) {
-    eventCountdown.textContent = '';
-    eventMessage.textContent = '';
-    return;
-  }
-
-  const diffSeconds = Math.floor((eventTime - now) / 1000);
-  const h = String(Math.floor(diffSeconds / 3600)).padStart(2, '0');
-  const m = String(Math.floor((diffSeconds % 3600) / 60)).padStart(2, '0');
-  const s = String(diffSeconds % 60).padStart(2, '0');
-
-  eventCountdown.textContent = `${h}:${m}:${s}`;
-  eventMessage.textContent = name ? `${name}` : 'event';
-}
-
-    updateTime();
-setInterval(updateTime, 1000);
-    
-    bounceLoop();
-  
-function applyCustomFontSizes() {
-  document.querySelector('.time').style.fontSize = document.getElementById('clockFontSizePicker').value + 'rem';
-  document.querySelectorAll('.countdown').forEach(el => el.style.fontSize = document.getElementById('countdownFontSizePicker').value + 'rem');
-  document.querySelectorAll('.message').forEach(el => el.style.fontSize = document.getElementById('messageFontSizePicker').value + 'rem');
-  document.querySelector('.lunch-indicator').style.fontSize = document.getElementById('lunchFontSizePicker').value + 'rem';
-}
-
-['clockFontSizePicker', 'countdownFontSizePicker', 'messageFontSizePicker', 'lunchFontSizePicker'].forEach(id => {
-  document.getElementById(id).addEventListener('input', applyCustomFontSizes);
-});
-
-// Save settings to localStorage
-function saveSettings() {
-  const weekdayScale = document.getElementById("weekdayScaleSlider")?.value;
-  const settings = {
-    portraitClockSize: document.getElementById('portraitClockSize').value,
-    portraitMessageSize: document.getElementById('portraitMessageSize').value,
-    portraitTopPadding: document.getElementById('portraitTopPadding').value,
-    portraitBottomPadding: document.getElementById('portraitBottomPadding').value,
-    startTime: document.getElementById('startTimeInput').value,
-    lunchStart: document.getElementById('lunchStartInput').value,
-    lunchEnd: document.getElementById('lunchEndInput').value,
-    endTime: document.getElementById('endTimeInput').value,
-    customMessageToggle: document.getElementById('customMessageToggle').checked,
-    customMessageInput: document.getElementById('customMessageInput').value,
-    eventNameInput: document.getElementById('eventNameInput').value,
-    eventTimeInput: document.getElementById('eventTimeInput').value,
-    fontFamily: document.getElementById('fontFamilyPicker').value,
-    color: document.getElementById('colorPicker').value,
-    antiBurnMode: document.getElementById('antiBurnMode').value,
-    bounceSpeed: document.getElementById('bounceSpeedPicker').value,
-    randomColorToggle: document.getElementById('randomColorToggle').checked,
-    clockFontSize: document.getElementById('clockFontSizePicker').value,
-    countdownFontSize: document.getElementById('countdownFontSizePicker').value,
-    messageFontSize: document.getElementById('messageFontSizePicker').value,
-    lunchFontSize: document.getElementById('lunchFontSizePicker').value,
-    screenEffect: document.getElementById('screenEffectPicker').value,
-    backgroundAnimation: document.getElementById('backgroundAnimationPicker').value
-  };
-  localStorage.setItem('clockthingSettings', JSON.stringify(settings));
-}
-
-// Load settings from localStorage
-function loadSettings() {
-  const saved = JSON.parse(localStorage.getItem('clockthingSettings'));
-  if (!saved) return;
-  document.getElementById('portraitClockSize').value = saved.portraitClockSize || "3.5";
-  document.getElementById('portraitMessageSize').value = saved.portraitMessageSize || "2.2";
-  document.getElementById('portraitTopPadding').value = saved.portraitTopPadding || "4";
-  document.getElementById('portraitBottomPadding').value = saved.portraitBottomPadding || "10";
-
-  document.getElementById('startTimeInput').value = saved.startTime || "08:30";
-  document.getElementById('lunchStartInput').value = saved.lunchStart || "11:30";
-  document.getElementById('lunchEndInput').value = saved.lunchEnd || "12:30";
-  document.getElementById('endTimeInput').value = saved.endTime || "17:30";
-  document.getElementById('customMessageToggle').checked = saved.customMessageToggle || false;
-  document.getElementById('customMessageInput').value = saved.customMessageInput || "";
-  document.getElementById('eventNameInput').value = saved.eventNameInput || "";
-  document.getElementById('eventTimeInput').value = saved.eventTimeInput || "";
-  document.getElementById('fontFamilyPicker').value = saved.fontFamily || "monospace";
-  document.getElementById('colorPicker').value = saved.color || "#ffff00";
-  document.getElementById('antiBurnMode').value = saved.antiBurnMode || "bounce";
-  document.getElementById('bounceSpeedPicker').value = saved.bounceSpeed || "10";
-  document.getElementById('randomColorToggle').checked = saved.randomColorToggle || false;
-  document.getElementById('clockFontSizePicker').value = saved.clockFontSize || "8";
-  document.getElementById('countdownFontSizePicker').value = saved.countdownFontSize || "5";
-  document.getElementById('messageFontSizePicker').value = saved.messageFontSize || "3";
-  document.getElementById('lunchFontSizePicker').value = saved.lunchFontSize || "2";
-  document.getElementById('screenEffectPicker').value = saved.screenEffect || "none";
-  document.getElementById('backgroundAnimationPicker').value = saved.backgroundAnimation || "none";
-  if (saved.weekdayScale) document.getElementById("weekdayScaleSlider").value = saved.weekdayScale;
-}
-
-// Hook into inputs to trigger saving
-window.addEventListener('DOMContentLoaded', () => {
-  loadSettings();
-  document.querySelectorAll('input, select').forEach(el => {
-    el.addEventListener('change', saveSettings);
-    el.addEventListener('input', saveSettings);
-  });
-});
-
-
-function enforceWindowResizeAwareness() {
-  document.documentElement.style.height = window.innerHeight + "px";
-  document.body.style.height = window.innerHeight + "px";
-}
-
-function updateMobilePortraitFlag() {
-  const isPortrait = window.matchMedia("(orientation: portrait)").matches;
-  const isMobile = window.innerWidth <= 768;
-  document.body.classList.toggle("mobile-portrait", isPortrait && isMobile);
-}
-
-window.addEventListener("resize", () => {
-  enforceWindowResizeAwareness();
-  updateMobilePortraitFlag();
-});
-window.addEventListener("orientationchange", () => {
-  enforceWindowResizeAwareness();
-  updateMobilePortraitFlag();
-});
-window.addEventListener("DOMContentLoaded", () => {
-  enforceWindowResizeAwareness();
-  updateMobilePortraitFlag();
-});
-
-
-function applyPortraitStyles() {
-  if (!document.body.classList.contains("mobile-portrait")) return;
-
-  const clockSize = document.getElementById('portraitClockSize').value + 'rem';
-  const msgSize = document.getElementById('portraitMessageSize').value + 'vh';
-  const padTop = document.getElementById('portraitTopPadding').value + 'vh';
-  const padBottom = document.getElementById('portraitBottomPadding').value + 'vh';
-
-  const clock = document.querySelector('.stacked-clock');
-  const container = document.getElementById('displayContainer');
-  const msg1 = document.getElementById('statusMessage');
-  const msg2 = document.getElementById('eventMessage');
-
-  if (clock) clock.style.fontSize = clockSize;
-  if (container) {
-    container.style.paddingTop = padTop;
-    container.style.paddingBottom = padBottom;
-  }
-  if (msg1) msg1.style.fontSize = msgSize;
-  if (msg2) msg2.style.fontSize = msgSize;
-}
-
-function setupPortraitStyleListeners() {
-  const ids = ['portraitClockSize', 'portraitMessageSize', 'portraitTopPadding', 'portraitBottomPadding', 'mobileClockMessageSpacing'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener('input', applyPortraitStyles);
-    }
-  });
-}
-
-window.addEventListener("DOMContentLoaded", () => {
-  setupPortraitStyleListeners();
-  applyPortraitStyles();
-});
-window.addEventListener("resize", applyPortraitStyles);
-window.addEventListener("orientationchange", applyPortraitStyles);
-
-
-const hamburger = document.getElementById("hamburger");
-let hideMenuTimeout;
-
-function toggleMenu() {
-  document.body.classList.toggle("menu-hidden");
-  resetHamburgerTimeout();
-}
-
-function resetHamburgerTimeout() {
-  hamburger.classList.remove("hidden");
-  clearTimeout(hideMenuTimeout);
-  hideMenuTimeout = setTimeout(() => {
-    hamburger.classList.add("hidden");
-  }, 30000);
-}
-
-hamburger.addEventListener("click", toggleMenu);
-document.addEventListener("mousemove", resetHamburgerTimeout);
-document.addEventListener("click", resetHamburgerTimeout);
-resetHamburgerTimeout();
-
-
-function applyAntiBurnEffect(mode, intensity) {
-  const container = document.getElementById('displayContainer');
-  container.style.animation = '';
-  container.style.transition = 'none';
-  container.style.transform = 'none';
-
-  const duration = (21 - intensity) / 2; // map 1-20 to 10s (slow) to 0.5s (fast)
-
-  switch (mode) {
-    case 'float':
-      container.style.animation = `floatMove ${duration}s ease-in-out infinite`;
-      break;
-    case 'wiggle':
-      container.style.animation = `wiggleMove ${Math.max(duration * 0.5, 0.2)}s infinite`;
-      break;
-    case 'warp':
-      container.style.animation = `warpMove ${duration}s ease-in-out infinite`;
-      break;
-    case 'twist':
-      container.style.animation = `twistMove ${duration}s ease-in-out infinite`;
-      break;
-    case 'pulse':
-      container.style.animation = `pulseMove ${duration}s ease-in-out infinite`;
-      break;
-    case 'slide':
-      container.style.animation = `slideMove ${duration}s linear infinite alternate`;
-      break;
-    default:
-      container.style.animation = '';
-      }
-}
-
-// Hook into effect change and intensity change
-const antiBurnModePicker = document.getElementById('antiBurnMode');
-const intensitySlider = document.getElementById('antiBurnIntensity');
-
-function updateAntiBurnVisuals() {
-  const mode = antiBurnModePicker.value;
-  const intensity = parseInt(intensitySlider.value);
-  applyAntiBurnEffect(mode, intensity);
-
-  if (mode === "bounce") {
-    // Reset bounce positions inside screen
-    const rect = container.getBoundingClientRect();
-    const containerWidth = rect.width || container.offsetWidth;
-    const containerHeight = rect.height || container.offsetHeight;
-    const maxX = window.innerWidth - containerWidth;
-    const maxY = window.innerHeight - containerHeight;
-
-    posX = Math.min(Math.max(posX, 0), maxX);
-    posY = Math.min(Math.max(posY, 0), maxY);
-    velX = 1;
-    velY = 1;
-
-    container.style.left = posX + 'px';
-    container.style.top = posY + 'px';
-    container.style.position = 'absolute';
-  }
-}
-
-antiBurnModePicker.addEventListener('change', updateAntiBurnVisuals);
-intensitySlider.addEventListener('input', updateAntiBurnVisuals);
-
-// Initial call on load
-window.addEventListener('DOMContentLoaded', updateAntiBurnVisuals);
-
-
-function updateCenteredEffectMode() {
-  const container = document.getElementById('displayContainer');
-  const mode = document.getElementById('antiBurnMode')?.value || 'off';
-
-  if (mode !== 'bounce') {
-    container.style.top = '50%';
-    container.style.left = '50%';
-    container.style.transform = 'translate(-50%, -50%)';
-    container.style.position = 'absolute';
-  }
-}
-
-document.getElementById('antiBurnMode').addEventListener('change', updateCenteredEffectMode);
-window.addEventListener('DOMContentLoaded', updateCenteredEffectMode);
-
-
-document.getElementById('backgroundColorPicker')?.addEventListener('input', (e) => {
-  document.body.style.backgroundColor = e.target.value;
-});
-
-
-window.addEventListener('load', () => {
-  const container = document.getElementById('displayContainer');
-  if (container) {
-    container.style.position = 'absolute';
-    container.style.top = '50%';
-    container.style.left = '50%';
-    container.style.transform = 'translate(-50%, -50%)';
-  }
-});
-
-
-document.getElementById('backgroundColorPicker')?.addEventListener('input', (e) => {
-  document.body.style.backgroundColor = e.target.value;
-});
-
-
-document.getElementById('backgroundColorPicker')?.addEventListener('input', (e) => {
-  document.body.style.backgroundColor = e.target.value;
-});
-
-
-document.getElementById('weekdayScaleSlider')?.addEventListener('input', function (e) {
-  const scale = parseFloat(e.target.value);
-  const weekdays = document.querySelectorAll('.weekday');
-  weekdays.forEach(day => {
-    day.style.transform = `scale(${scale})`;
-    day.style.transformOrigin = 'center';
-  });
-});
-
-
-document.getElementById('weekdayScaleSlider')?.addEventListener('input', function (e) {
-  const scale = parseFloat(e.target.value);
-  const spans = document.querySelectorAll('#dayList span.day');
-  spans.forEach(span => {
-    const text = span.textContent.trim().toLowerCase();
-    if (['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday',  'saturday', ].includes(text)) {
-      span.style.fontSize = `${scale * 2}rem`;
-    }
-  });
-});
-
-
-document.addEventListener("DOMContentLoaded", () => {
-  const spacingSlider = document.getElementById("mobileSpacingSlider");
-  const spacingValue = localStorage.getItem("mobileSpacing") || "1.5";
-  spacingSlider.value = spacingValue;
-
-  function applySpacing(val) {
-    const container = document.getElementById("displayContainer");
-    if (container) {
-      container.style.rowGap = val + "vh";
-    }
-  }
-
-  applySpacing(spacingValue);
-
-  spacingSlider.addEventListener("input", () => {
-    const val = spacingSlider.value;
-    localStorage.setItem("mobileSpacing", val);
-    applySpacing(val);
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const spacingSlider = document.getElementById("mobileSpacingSlider");
-  const spacingValue = localStorage.getItem("mobileSpacing") || "1.5";
-  spacingSlider.value = spacingValue;
-
-  function applySpacing(val) {
-    if (document.body.classList.contains("mobile-portrait")) {
-      const stackedClock = document.querySelector(".stacked-clock");
-      const statusMessage = document.getElementById("statusMessage");
-      const countdown = document.getElementById("countdown");
-      const lunchIndicator = document.getElementById("lunchIndicator");
-      const eventCountdown = document.getElementById("eventCountdown");
-      const eventMessage = document.getElementById("eventMessage");
-
-      const elements = [stackedClock, statusMessage, countdown, lunchIndicator, eventCountdown, eventMessage];
-      elements.forEach(el => {
-        if (el) {
-          el.style.marginBottom = val + "vh";
-        }
-      });
-    }
-  }
-
-  applySpacing(spacingValue);
-
-  spacingSlider.addEventListener("input", () => {
-    const val = spacingSlider.value;
-    localStorage.setItem("mobileSpacing", val);
-    applySpacing(val);
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const desktopSlider = document.getElementById("desktopSpacingSlider");
-  const desktopValue = localStorage.getItem("desktopSpacing") || "1.5";
-  desktopSlider.value = desktopValue;
-
-  function applyDesktopSpacing(val) {
-    if (!document.body.classList.contains("mobile-portrait")) {
-      const elements = [
-        document.getElementById("currentTime"),
-        document.getElementById("statusMessage"),
-        document.getElementById("countdown"),
-        document.getElementById("lunchIndicator"),
-        document.getElementById("eventCountdown"),
-        document.getElementById("eventMessage")
-      ];
-      elements.forEach(el => {
-        if (el) {
-          el.style.marginBottom = val + "vh";
-        }
-      });
-    }
-  }
-
-  applyDesktopSpacing(desktopValue);
-
-  desktopSlider.addEventListener("input", () => {
-    const val = desktopSlider.value;
-    localStorage.setItem("desktopSpacing", val);
-    applyDesktopSpacing(val);
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const fontColorPicker = document.getElementById("fontColorPicker");
-  const bgColorPicker = document.getElementById("bgColorPicker");
-
-  const savedFontColor = localStorage.getItem("fontColor") || "#ffffff";
-  const savedBgColor = localStorage.getItem("bgColor") || "#121212";
-
-  fontColorPicker.value = savedFontColor;
-  bgColorPicker.value = savedBgColor;
-
-  document.documentElement.style.setProperty('--text-color', savedFontColor);
-  document.body.style.backgroundColor = savedBgColor;
-
-  fontColorPicker.addEventListener("input", () => {
-    const color = fontColorPicker.value;
-    localStorage.setItem("fontColor", color);
-    document.documentElement.style.setProperty('--text-color', color);
-  });
-
-  bgColorPicker.addEventListener("input", () => {
-    const color = bgColorPicker.value;
-    localStorage.setItem("bgColor", color);
-    document.body.style.backgroundColor = color;
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  function applyStackedSpacing() {
-    const gap = document.body.classList.contains("mobile-portrait")
-      ? localStorage.getItem("mobileSpacing") || "1.5"
-      : localStorage.getItem("desktopSpacing") || "1.5";
-
-    const stacked = document.getElementById("stackedContent");
-    if (stacked) {
-      stacked.style.gap = gap + "vh";
-    }
-  }
-
-  const sliders = ['mobileSpacingSlider', 'desktopSpacingSlider'];
-  sliders.forEach(id => {
-    const slider = document.getElementById(id);
-    if (slider) {
-      slider.addEventListener('input', applyStackedSpacing);
-    }
-  });
-
-  applyStackedSpacing();
-  window.addEventListener("resize", applyStackedSpacing);
-  window.addEventListener("orientationchange", applyStackedSpacing);
-});
-
-function applyStackedSpacing() {
-  const stacked = document.getElementById("stackedContent");
-  if (!stacked) return;
-  const mobile = document.body.classList.contains("mobile-portrait");
-  const gap = mobile
-    ? document.getElementById("mobileSpacingSlider")?.value || "1.5"
-    : document.getElementById("desktopSpacingSlider")?.value || "1.5";
-
-  stacked.style.gap = gap + "vh";
-  if (mobile) {
-    localStorage.setItem("mobileSpacing", gap);
-  } else {
-    localStorage.setItem("desktopSpacing", gap);
-  }
-}
-
-['mobileSpacingSlider', 'desktopSpacingSlider'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) {
-    el.addEventListener("input", applyStackedSpacing);
-  }
-});
-
-window.addEventListener("DOMContentLoaded", applyStackedSpacing);
-window.addEventListener("resize", applyStackedSpacing);
-window.addEventListener("orientationchange", applyStackedSpacing);
-
-function applyStackedSpacing() {
-  const stacked = document.getElementById("stackedContent");
-  if (!stacked) return;
-  const isMobile = document.body.classList.contains("mobile-portrait");
-  const val = isMobile
-    ? document.getElementById("mobileSpacingSlider")?.value || "1.5"
-    : document.getElementById("desktopSpacingSlider")?.value || "1.5";
-
-  stacked.style.gap = val + "vh";
-  localStorage.setItem(isMobile ? "mobileSpacing" : "desktopSpacing", val);
-}
-
-['mobileSpacingSlider', 'desktopSpacingSlider'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) {
-    el.addEventListener("input", applyStackedSpacing);
-  }
-});
-
-window.addEventListener("DOMContentLoaded", applyStackedSpacing);
-window.addEventListener("resize", applyStackedSpacing);
-window.addEventListener("orientationchange", applyStackedSpacing);
-
-document.getElementById('weekdayScaleSlider')?.addEventListener('input', function (e) {
-  const scale = parseFloat(e.target.value);
-  const container = document.getElementById('dayList');
-  container.style.transform = `scale(${scale})`;
-  container.style.transformOrigin = 'center';
-  container.style.transition = 'transform 0.2s ease';
-});
-
-
-document.getElementById('customEventToggle')?.addEventListener('change', function () {
-  const isVisible = this.checked;
-  const targets = ['eventCountdown', 'eventMessage', 'countdown'];
-  targets.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.style.display = isVisible ? '' : 'none';
-    }
-  });
-});
-
-
-document.getElementById('boldToggle')?.addEventListener('change', () => {
-  document.body.style.fontWeight = document.getElementById('boldToggle').checked ? 'bold' : 'normal';
-});
-
-document.getElementById('italicToggle')?.addEventListener('change', () => {
-  document.body.style.fontStyle = document.getElementById('italicToggle').checked ? 'italic' : 'normal';
-});
-
-
-function applyBerserkerEffect(enabled) {
-  const targetIds = ['currentTime', 'statusMessage', 'eventMessage', 'eventCountdown', 'countdown'];
-  targetIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const text = el.textContent;
-    el.innerHTML = '';
-
-    if (!enabled) {
-      el.textContent = text;
-      return;
-    }
-
-    for (let i = 0; i < text.length; i++) {
-      const span = document.createElement('span');
-      span.textContent = text[i];
-      span.style.display = 'inline-block';
-      span.style.transition = 'transform 1s ease-in-out';
-      el.appendChild(span);
-    }
-
-    setTimeout(() => {
-      el.querySelectorAll('span').forEach(letter => {
-        const x = (Math.random() - 0.5) * 100;
-        const y = (Math.random() - 0.5) * 100;
-        letter.style.transform = `translate(${x}px, ${y}px) rotate(${Math.random() * 360}deg)`;
-      });
-    }, 100);
-  });
-}
-
-document.getElementById('berserkerToggle')?.addEventListener('change', function () {
-  applyBerserkerEffect(this.checked);
-});
-
-
-let berserkerInterval;
-
-function applyBerserkerEffect(enabled) {
-  const targetIds = ['currentTime', 'statusMessage', 'eventMessage', 'eventCountdown', 'countdown'];
-
-  if (!enabled) {
-    clearInterval(berserkerInterval);
-    targetIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const text = el.textContent || Array.from(el.querySelectorAll('span')).map(span => span.textContent).join('');
-      el.textContent = text;
-    });
-    return;
-  }
-
-  targetIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const text = el.textContent;
-    el.innerHTML = '';
-    for (let i = 0; i < text.length; i++) {
-      const span = document.createElement('span');
-      span.textContent = text[i];
-      span.style.display = 'inline-block';
-      span.style.transition = 'transform 0.5s ease-in-out';
-      el.appendChild(span);
-    }
-  });
-
-  berserkerInterval = setInterval(() => {
-    targetIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.querySelectorAll('span').forEach(letter => {
-        const x = (Math.random() - 0.5) * 400;
-        const y = (Math.random() - 0.5) * 400;
-        const r = Math.random() * 1080;
-        letter.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg)`;
-      });
-    });
-  }, 800);
-}
-
-document.getElementById('berserkerToggle')?.addEventListener('change', function () {
-  applyBerserkerEffect(this.checked);
-});
-
-
-document.getElementById('berserkerToggle').addEventListener('change', function () {
-  const elements = document.querySelectorAll('.time, .countdown, .message, .day');
-  if (this.checked) {
-    elements.forEach(el => {
-      wrapCharacters(el);
-      el.classList.add('berserker');
-    });
-  } else {
-    elements.forEach(el => {
-      unwrapCharacters(el);
-      el.classList.remove('berserker');
-    });
-  }
-});
-
-function wrapCharacters(el) {
-  if (el.dataset.wrapped === "true") return;
-  const text = el.textContent;
-  el.innerHTML = '';
-  text.split('').forEach(char => {
-    const span = document.createElement('span');
-    span.className = 'berserker-char';
-    span.textContent = char;
-    const x = (Math.random() - 0.5) * 40;
-    const y = (Math.random() - 0.5) * 40;
-    const delay = Math.random() * 2;
-    span.style.setProperty('--dx', `${x}px`);
-    span.style.setProperty('--dy', `${y}px`);
-    span.style.animationDelay = `${delay}s`;
-    el.appendChild(span);
-  });
-  el.dataset.wrapped = "true";
-}
-
-function unwrapCharacters(el) {
-  if (el.dataset.wrapped !== "true") return;
-  const chars = Array.from(el.querySelectorAll('.berserker-char')).map(span => span.textContent).join('');
-  el.textContent = chars;
-  el.dataset.wrapped = "false";
-}
-
-
-// === MULTI EVENT SUPPORT ===
-let customEvents = [];
-
-function addEvent() {
-  const name = document.getElementById('eventNameInput')?.value.trim();
-  const time = document.getElementById('eventTimeInput')?.value;
-  if (!name || !time) return;
-  const dayCheckboxes = Array.from(document.querySelectorAll('.event-day:checked')).map(cb => parseInt(cb.value));
-  customEvents.push({ name, time, days: dayCheckboxes });
-  renderEventList();
-  saveSettings();
-}
-
-function removeEvent(index) {
-  customEvents.splice(index, 1);
-  renderEventList();
-  saveSettings();
-}
-
-
-function renderEventList() {
-  const list = document.getElementById('eventList');
-  if (!list) return;
-  list.innerHTML = '';
-
-  const now = new Date();
-  const today = now.getDay();
-  const nowMs = now.getTime();
-
-  const sortedEvents = [...customEvents].sort((a, b) => {
-    const aToday = a.days?.includes(today);
-    const bToday = b.days?.includes(today);
-    if (aToday && bToday) {
-      const [ah, am] = a.time.split(':').map(Number);
-      const [bh, bm] = b.time.split(':').map(Number);
-      const aTime = new Date(now).setHours(ah, am, 0, 0);
-      const bTime = new Date(now).setHours(bh, bm, 0, 0);
-      return aTime - bTime;
-    }
-    if (aToday) return -1;
-    if (bToday) return 1;
-    return 0;
-  });
-
-  sortedEvents.forEach((event, index) => {
-    const li = document.createElement('li');
-    const days = (event.days || []).map(d => "SMTWTFS"[d]).join("");
-    li.innerHTML = `<strong>${event.name}</strong> @ ${event.time} [${days}] <button onclick="removeEvent(${index})">✕</button>`;
-    list.appendChild(li);
-  });
-}
-
-
-function updateMultiEventCountdown() {
-  const now = new Date();
-  let soonest = null;
-  let soonestDiff = Infinity;
-
-  const today = new Date().getDay();
-  customEvents.forEach(ev => {
-    if (ev.days && !ev.days.includes(today)) return;
-    const [h, m] = ev.time.split(':');
-    const t = new Date();
-    t.setHours(h, m, 0, 0);
-    const diff = t - now;
-    if (diff > 0 && diff < soonestDiff) {
-      soonestDiff = diff;
-      soonest = ev;
-    }
-  });
-
-  const eventCountdown = document.getElementById('eventCountdown');
-  const eventMessage = document.getElementById('eventMessage');
-
-  if (soonest) {
-    const secs = Math.floor(soonestDiff / 1000);
-    const h = String(Math.floor(secs / 3600)).padStart(2, '0');
-    const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
-    const s = String(secs % 60).padStart(2, '0');
-    if (eventCountdown) eventCountdown.textContent = `${h}:${m}:${s}`;
-    if (eventMessage) eventMessage.textContent = soonest.name;
-  } else {
-    if (eventCountdown) eventCountdown.textContent = '';
-    if (eventMessage) eventMessage.textContent = '';
-  }
-}
-
-// Patch existing saveSettings
-const originalSaveSettings = saveSettings;
-saveSettings = function () {
-  const settings = JSON.parse(localStorage.getItem('clockthingSettings')) || {};
-  settings.customEvents = customEvents;
-  localStorage.setItem('clockthingSettings', JSON.stringify(settings));
-  originalSaveSettings();
+'use strict';
+const VERSION = '2026.10.22';
+const STORE = 'clockthing.v2';
+
+// Defaults. Keys match the old (pre-2026.10) save format so existing settings carry over.
+const DEFAULTS = {
+  startTime: '08:30', lunchStart: '11:30', lunchEnd: '12:30', endTime: '17:30',
+  customMessageToggle: false, customMessageInput: 'PLEASE DO NOT DISTURB',
+  showEvents: true, customEvents: [],
+  fontFamily: 'monospace', bold: false, italic: false, use24h: false, stardate: false,
+  clockFontSize: 8, countdownFontSize: 5, messageFontSize: 3, weekdayScale: 1, desktopSpacing: 1.5,
+  fontColor: '#ffffff', color: '#ffff00', bgColor: '#121212',
+  portraitClockSize: 16, portraitMessageSize: 2.2, mobileSpacing: 1.5, portraitTopPadding: 4, portraitBottomPadding: 10,
+  antiBurnMode: 'bounce', antiBurnIntensity: 10, randomColorToggle: false
 };
 
-// Load on DOM ready
-window.addEventListener('DOMContentLoaded', () => {
-  const settings = JSON.parse(localStorage.getItem('clockthingSettings'));
-  if (settings?.customEvents) {
-    customEvents = settings.customEvents;
-    renderEventList();
+const $ = (s, el = document) => el.querySelector(s);
+const root = document.documentElement;
+const body = document.body;
+const face = $('#face');
+const DAY_NAMES = ['SUN', 'MON', 'TUES', 'WED', 'THURS', 'FRI', 'SAT'];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+// ---------- Settings ----------
+function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+
+function loadSettings() {
+  const saved = readJSON(STORE);
+  if (saved) return { ...DEFAULTS, ...saved };
+  // First run of this version: carry over anything the old Clockthing saved.
+  const old = readJSON('clockthingSettings') || {};
+  const s = { ...DEFAULTS };
+  for (const k of Object.keys(DEFAULTS)) if (old[k] !== undefined && old[k] !== '') s[k] = old[k];
+  if (old.customEventToggle !== undefined) s.showEvents = old.customEventToggle;
+  for (const k of ['mobileSpacing', 'desktopSpacing', 'fontColor', 'bgColor']) {
+    try { const v = localStorage.getItem(k); if (v) s[k] = v; } catch {}
   }
-
-  const btn = document.getElementById("addEventButton");
-  if (btn) btn.addEventListener("click", addEvent);
-});
-
-// Add interval safely
-setInterval(updateMultiEventCountdown, 1000);
-
-
-function exportEvents() {
-  const blob = new Blob([JSON.stringify(customEvents, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "custom_events.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  if (!$(`[data-key=fontFamily] option[value="${CSS.escape(s.fontFamily)}"]`)) s.fontFamily = DEFAULTS.fontFamily;
+  if (!['off', 'shift', 'float', 'bounce', 'dim'].includes(s.antiBurnMode)) s.antiBurnMode = 'float';
+  s.customEvents = cleanEvents(s.customEvents);
+  return s;
 }
 
+let S = loadSettings();
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} }
 
+function cleanEvents(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(e => e && typeof e.name === 'string' && /^\d{1,2}:\d{2}$/.test(e.time))
+    .map(e => ({ name: e.name.slice(0, 80), time: e.time.padStart(5, '0'),
+                 days: Array.isArray(e.days) ? e.days.map(Number).filter(d => d >= 0 && d <= 6) : [] }));
+}
 
-function importEvents(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    let parsed = null;
-    try {
-      parsed = JSON.parse(e.target.result);
-    } catch (err) {
-      console.error("Import failed to parse JSON", err);
-      alert("Failed to import events.");
-      return;
-    }
-    if (Array.isArray(parsed) && parsed.every(ev => ev.name && ev.time)) {
-      customEvents = parsed.map(ev => ({
-        name: ev.name,
-        time: ev.time,
-        days: Array.isArray(ev.days) ? ev.days : []
-      }));
-      renderEventList();
-      saveCustomEvents();
-      console.log("Imported events successfully:", customEvents);
-    } else {
-      console.warn("Invalid structure", parsed);
-      alert("Invalid format: expected an array of event objects.");
-    }
+// Push settings into the controls, then into the page.
+function fillControls() {
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const v = S[el.dataset.key];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+}
+
+function applySettings() {
+  const vars = {
+    '--bg': S.bgColor, '--fg': S.fontColor, '--accent': S.color, '--font': S.fontFamily,
+    '--weight': S.bold ? 'bold' : 'normal', '--style': S.italic ? 'italic' : 'normal',
+    '--clock': S.clockFontSize + 'rem', '--count': S.countdownFontSize + 'rem',
+    '--msg': S.messageFontSize + 'rem', '--day': (2 * S.weekdayScale) + 'rem', '--gap': S.desktopSpacing + 'vh',
+    '--p-clock': S.portraitClockSize + 'rem', '--p-msg': S.portraitMessageSize + 'vh',
+    '--p-gap': S.mobileSpacing + 'vh', '--p-top': S.portraitTopPadding + 'vh', '--p-bot': S.portraitBottomPadding + 'vh'
   };
-  reader.readAsText(file);
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  $('meta[name=theme-color]').content = S.bgColor;
+  $('#bounceColorRow').hidden = S.antiBurnMode !== 'bounce';
+  setBurnMode();
+  tick();
 }
 
-
-
-
-const quotes = [
-  "Do. Or do not. There is no try. – Yoda",
-  "Life's too short to remove USB safely.",
-  "I aim to misbehave. – Malcolm Reynolds",
-  "This is the way. – The Mandalorian",
-  "Trust is cheaper than surveillance.",
-  "The greatest teacher, failure is. – Yoda",
-  "Meetings: because this could’ve been an email.",
-  "The cake is a lie.",
-  "I don't need a manager. I need more RAM.",
-  "Work smarter. Or automate it.",
-  "I can do it fast, cheap, or right. Pick one.",
-  "Khajiit has wares if you have coin.",
-  "I’ve got a bad feeling about this.",
-  "Never half-ass two things. Whole-ass one thing.",
-  "It’s not a bug. It’s a feature.",
-  "Sometimes the only winning move is not to play.",
-  "In the middle of difficulty lies opportunity.",
-  "I reject your reality and substitute my own.",
-  "Resistance is futile.",
-  "It’s dangerous to go alone! Take this.",
-  "All your base are belong to us.",
-  "I'm sorry, Dave. I'm afraid I can't do that.",
-  "I can do this all day.",
-  "Not all treasure is silver and gold.",
-  "I have no special talents. I am only passionately curious.",
-  "I've made a huge mistake. – Gob Bluth",
-  "Never tell me the odds.",
-  "The reward for good work is more work.",
-  "Always be yourself. Unless you can be Batman. Then be Batman.",
-  "Burn the land, boil the sea. You can’t take the sky from me.",
-  "ERROR 404: Motivation not found.",
-  "A wizard is never late, nor is he early. He arrives precisely when he means to.",
-  "Never underestimate the power of stupid people in large groups.",
-  "To boldly go where no one has gone before.",
-  "Your lack of planning is not my emergency.",
-  "We value your input. Translation: We already made the decision.",
-  "We’ve always done it this way. – Last words of any company",
-  "If I wanted to do busywork, I’d go back to school.",
-  "I'm not lazy. I'm just on energy-saving mode.",
-  "Leadership is just blaming someone else with more confidence. – Anonymous",
-  "You don't pay me enough to care this hard. – Under-paid Employee",
-  "If you think I’m quiet, it’s because I’m silently judging your workflow.",
-  "We’ll circle back to that. – Translation: Never happening",
-  "Let's touch base offline. – Code for 'No witnesses.'",
-  "I'm not difficult. I just don't tolerate nonsense.",
-  "If everything is a priority, nothing is.",
-  "I can’t change the laws of physics! – Scotty",
-  "Fool me once, shame on you. Fool me twice, shame on me.",
-  "Do you want it done right or fast? – Scotty",
-];
-
-
-function generateRandomMessage() {
-  const random = quotes[Math.floor(Math.random() * quotes.length)];
-  const input = document.getElementById('customMessageInput');
-  if (input) input.value = random;
-}
-
-</script>
-<script>
-function applyMonthDayStyle() {
-  const scale = document.getElementById('monthDaySizeSlider')?.value;
-  const display = document.getElementById('monthDayDisplay');
-  if (display) display.style.fontSize = scale + 'rem';
-}
-
-function calculateStardate(date) {
-  const start = new Date('2323-01-01T00:00:00Z');
-  const diff = date.getTime() - start.getTime();
-  const days = diff / (1000 * 60 * 60 * 24);
-  return (1000 + days * 0.036525).toFixed(2);
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  applyMonthDayStyle();
-  const slider = document.getElementById("monthDaySizeSlider");
-  if (slider) slider.addEventListener("input", applyMonthDayStyle);
+document.querySelectorAll('[data-key]').forEach(el => {
+  const update = () => {
+    const k = el.dataset.key;
+    S[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+    save(); applySettings();
+  };
+  el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', update);
 });
 
-const originalUpdateTime = updateTime;
-updateTime = function() {
-  const monthDayEl = document.getElementById("monthDayDisplay");
-  const useMonthStardate = document.getElementById("monthDayStardateToggle")?.checked;
-  if (monthDayEl && useMonthStardate) {
-    monthDayEl.textContent = 'Stardate ' + calculateStardate(new Date());
-  } else {
-    originalUpdateTime();
+$('#reset').addEventListener('click', () => {
+  if (!confirm('Reset all settings? Your events stay.')) return;
+  S = { ...DEFAULTS, customEvents: S.customEvents };
+  save(); fillControls(); applySettings();
+});
+
+// ---------- Clock ----------
+const pad = n => String(n).padStart(2, '0');
+const hms = s => { const secs = Math.max(0, Math.round(s)); return `${pad(Math.floor(secs / 3600))}:${pad(Math.floor(secs % 3600 / 60))}:${pad(secs % 60)}`; };
+function at(now, hhmm) {
+  const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+  const d = new Date(now); d.setHours(h || 0, m || 0, 0, 0); return d;
+}
+function stardate(d) { // Kelvin-timeline style: year.day-of-year
+  return d.getFullYear() + '.' + Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+}
+function setText(id, text) { const el = document.getElementById(id); if (el.textContent !== text) el.textContent = text; }
+
+let lastDay = -1;
+function tick() {
+  const now = new Date(Math.floor(Date.now() / 1000) * 1000); // whole seconds keep countdowns exact
+  const day = now.getDay();
+
+  if (day !== lastDay) {
+    lastDay = day;
+    $('#days').replaceChildren(...DAY_NAMES.map((n, i) => {
+      const s = document.createElement('span'); s.textContent = n; if (i === day) s.className = 'today'; return s;
+    }));
+  }
+  setText('date', S.stardate ? 'STARDATE ' + stardate(now) : `${MONTHS[now.getMonth()]} ${pad(now.getDate())}`);
+
+  const h = now.getHours();
+  const hh = pad(S.use24h ? h : (h % 12 || 12)), mm = pad(now.getMinutes()), ss = pad(now.getSeconds());
+  const time = $('#time');
+  time.textContent = `${hh}:${mm}:${ss}`;
+  if (!S.use24h) { const ap = document.createElement('span'); ap.className = 'ampm'; ap.textContent = h < 12 ? 'AM' : 'PM'; time.append(ap); }
+  $('#stack').replaceChildren(...[hh, mm, ss].map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
+
+  // Workday
+  const start = at(now, S.startTime), end = at(now, S.endTime);
+  const working = day >= 1 && day <= 5 && now >= start && now < end;
+  setText('workCount', working ? hms((end - now) / 1000) : '');
+  setText('workLabel', S.customMessageToggle ? S.customMessageInput : (working ? 'Time left in workday' : ''));
+  setText('lunch', working && now >= at(now, S.lunchStart) && now < at(now, S.lunchEnd) ? 'LUNCH TIME' : '');
+
+  // Next event today
+  let next = null, diff = Infinity;
+  if (S.showEvents) for (const ev of S.customEvents) {
+    if (ev.days.length && !ev.days.includes(day)) continue;
+    const d = at(now, ev.time) - now;
+    if (d > 0 && d < diff) { diff = d; next = ev; }
+  }
+  setText('eventCount', next ? hms(diff / 1000) : '');
+  setText('eventLabel', next ? next.name : '');
+}
+
+(function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); })();
+
+// Phone held upright gets the stacked layout.
+const portraitQuery = matchMedia('(max-width: 768px) and (orientation: portrait)');
+const setPortrait = () => body.classList.toggle('portrait', portraitQuery.matches);
+portraitQuery.addEventListener('change', setPortrait);
+setPortrait();
+
+// ---------- Events ----------
+const dayPick = $('#dayPick');
+'SMTWTFS'.split('').forEach((l, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = l; b.value = i; b.setAttribute('aria-pressed', 'false');
+  b.setAttribute('aria-label', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]);
+  b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+  dayPick.append(b);
+});
+
+function renderEvents() {
+  const sorted = S.customEvents.map((e, i) => ({ ...e, i })).sort((a, b) => a.time.localeCompare(b.time));
+  $('#events').replaceChildren(...sorted.map(ev => {
+    const li = document.createElement('li');
+    const name = document.createElement('strong'); name.textContent = ev.name; name.title = ev.name;
+    const time = document.createElement('span'); time.textContent = ev.time;
+    const days = document.createElement('span');
+    days.textContent = ev.days.length ? [...ev.days].sort().map(d => 'SMTWTFS'[d]).join('') : 'daily';
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Remove ' + ev.name);
+    del.addEventListener('click', () => { S.customEvents.splice(ev.i, 1); save(); renderEvents(); tick(); });
+    li.append(name, time, days, del);
+    return li;
+  }));
+}
+
+function addEvent() {
+  const name = $('#eventName').value.trim(), time = $('#eventTime').value;
+  if (!name || !time) { (name ? $('#eventTime') : $('#eventName')).focus(); return; }
+  const days = [...dayPick.children].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => Number(b.value));
+  S.customEvents.push({ name, time, days });
+  save(); renderEvents(); tick();
+  $('#eventName').value = ''; $('#eventTime').value = '';
+  [...dayPick.children].forEach(b => b.setAttribute('aria-pressed', 'false'));
+  $('#eventName').focus();
+}
+$('#addEvent').addEventListener('click', addEvent);
+$('#eventName').addEventListener('keydown', e => { if (e.key === 'Enter') addEvent(); });
+$('#eventTime').addEventListener('keydown', e => { if (e.key === 'Enter') addEvent(); });
+
+$('#exportEvents').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(S.customEvents, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'clockthing-events.json' });
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const list = cleanEvents(JSON.parse(await file.text()));
+    if (!list.length) throw new Error('empty');
+    S.customEvents = list; save(); renderEvents(); tick();
+  } catch { alert('That file doesn’t look like a Clockthing events export.'); }
+});
+
+// ---------- Anti burn-in ----------
+let raf = 0, pos = { x: 0, y: 0 }, vel = { x: 1, y: .8 }, last = 0, shiftTimer = 0;
+function setBurnMode() {
+  const mode = S.antiBurnMode, k = Number(S.antiBurnIntensity);
+  cancelAnimationFrame(raf); clearInterval(shiftTimer);
+  body.classList.toggle('drift', mode === 'float');
+  face.style.transform = '';
+  if (mode !== 'dim') body.classList.remove('dimmed');
+  if (mode === 'float') {
+    root.style.setProperty('--amp', (1 + k * 0.6) + 'vmin');
+    root.style.setProperty('--dur', (130 - k * 5) + 's');
+  } else if (mode === 'shift') {
+    const shift = () => {
+      const r = 2 + k * 0.6, a = Math.random() * Math.PI * 2;
+      face.style.transform = `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(Math.sin(a) * r).toFixed(1)}px)`;
+    };
+    shift(); shiftTimer = setInterval(shift, 60000);
+  } else if (mode === 'bounce') {
+    last = 0; raf = requestAnimationFrame(bounce);
   }
 }
-</script></body>
+function bounce(t) {
+  const dt = last ? Math.min(t - last, 100) / 1000 : 0; last = t;
+  const speed = Number(S.antiBurnIntensity) * 6; // px per second
+  const r = face.getBoundingClientRect();
+  const maxX = Math.max(0, (innerWidth - r.width) / 2), maxY = Math.max(0, (innerHeight - r.height) / 2);
+  pos.x += vel.x * speed * dt; pos.y += vel.y * speed * dt;
+  let hit = false;
+  if (Math.abs(pos.x) >= maxX) { pos.x = Math.sign(pos.x) * maxX; vel.x *= -1; hit = true; }
+  if (Math.abs(pos.y) >= maxY) { pos.y = Math.sign(pos.y) * maxY; vel.y *= -1; hit = true; }
+  if (hit && S.randomColorToggle) {
+    const neon = ['#39ff14', '#00ffff', '#ff00ff', '#ff073a', '#ffff00', '#ff69b4', '#00ffcc', '#ffb347', '#da70d6'];
+    root.style.setProperty('--accent', neon[Math.floor(Math.random() * neon.length)]);
+  }
+  face.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px)`;
+  raf = requestAnimationFrame(bounce);
+}
+
+// ---------- Menu, fullscreen, idle ----------
+const menuBtn = $('#menuBtn');
+function setMenu(open) {
+  body.classList.toggle('menu-open', open);
+  menuBtn.setAttribute('aria-expanded', open);
+  if (!open && document.activeElement && $('#menu').contains(document.activeElement)) menuBtn.focus();
+  wake();
+}
+menuBtn.addEventListener('click', () => setMenu(!body.classList.contains('menu-open')));
+$('#stage').addEventListener('click', () => setMenu(false));
+
+const fsBtn = $('#fsBtn');
+const canFS = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+fsBtn.hidden = !canFS;
+function toggleFullscreen() {
+  if (!canFS) return;
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+}
+fsBtn.addEventListener('click', toggleFullscreen);
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) {
+    if (e.key === 'Escape') setMenu(false);
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (k === 'f') toggleFullscreen();
+  else if (k === 'm') setMenu(!body.classList.contains('menu-open'));
+  else if (e.key === 'Escape') setMenu(false);
+});
+
+let idleTimer = 0, dimTimer = 0;
+function wake() {
+  body.classList.remove('idle', 'dimmed');
+  clearTimeout(idleTimer); clearTimeout(dimTimer);
+  idleTimer = setTimeout(() => { if (!body.classList.contains('menu-open')) body.classList.add('idle'); }, 3000);
+  if (S.antiBurnMode === 'dim') dimTimer = setTimeout(() => { if (!body.classList.contains('menu-open')) body.classList.add('dimmed'); }, 15000);
+}
+['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
+
+// ---------- Start ----------
+$('#version').textContent = 'v' + VERSION;
+fillControls();
+renderEvents();
+applySettings();
+save();
+wake();
+</script>
+</body>
 </html>
