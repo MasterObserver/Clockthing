@@ -35,7 +35,7 @@
   --bg: #121212; --fg: #ffffff; --accent: #ffff00;
   --font: monospace; --weight: normal; --style: normal;
   --clock: 8rem; --count: 5rem; --msg: 3rem; --day: 2rem; --gap: 1.5vh;
-  --p-clock: 16rem; --p-msg: 2.2vh; --p-top: 4vh; --p-bot: 10vh; --p-gap: 1.5vh;
+  --p-clock: 16rem; --p-msg: 2.2vh; --p-top: 8vh; --p-bot: 10vh; --p-gap: 1.5vh;
   --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --line: color-mix(in srgb, var(--fg) 12%, transparent);
   --soft: color-mix(in srgb, var(--fg) 6%, transparent);
@@ -83,7 +83,7 @@ body.portrait #stack {
   display: flex; flex-direction: column; align-items: center;
   font-size: min(var(--p-clock), 19vh, 66vw); line-height: .9; font-weight: bold; color: var(--accent);
 }
-body.portrait #face { gap: var(--p-gap); padding: var(--p-top) 0 var(--p-bot); }
+body.portrait #face { gap: var(--p-gap); }
 body.portrait #date { font-size: calc(var(--p-msg) * 1.2); }
 body.portrait .count { font-size: calc(var(--p-msg) * 1.5); }
 body.portrait .label, body.portrait #lunch { font-size: var(--p-msg); }
@@ -94,7 +94,6 @@ body.portrait.show-bar #bar:not(:empty) {
 
 /* Settings open: move the clock out from under the panel */
 body.menu-open:not(.portrait) #face { left: calc(50% + min(var(--panel-w), 100vw) / 2); }
-body.menu-open.portrait #face { top: max(56px, env(safe-area-inset-top)); translate: -50% 0; padding-top: 0; padding-bottom: 0; transform-origin: top center; }
 
 /* Motion (anti burn-in) */
 @keyframes drift {
@@ -115,6 +114,9 @@ body.drift #face { animation: drift var(--dur) ease-in-out infinite; }
 .icon:hover, .icon:focus-visible { opacity: 1; }
 .icon svg { width: 20px; height: 20px; }
 #menuBtn { left: 12px; }
+#focusBtn { right: 56px; }
+body.no-fs #focusBtn { right: 12px; }
+body.focusing #focusBtn { opacity: .8; color: var(--accent); }
 #fsBtn { right: 12px; }
 body.idle .icon { opacity: 0; pointer-events: none; }
 body.menu-open #menuBtn { opacity: 0; pointer-events: none; }
@@ -153,7 +155,7 @@ body.portrait .grip { display: block; width: 36px; height: 4px; border-radius: 2
 .close svg { width: 18px; height: 18px; }
 body.portrait .head { padding-top: 8px; }
 
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 12px 12px; border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 12px 12px; border-bottom: 1px solid var(--line); }
 .tabs button {
   display: grid; justify-items: center; gap: 4px; padding: 8px 0 6px;
   background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--dim); font-size: 11px;
@@ -263,11 +265,31 @@ body.portrait .foot { display: none; }
 body.portrait .pane-foot { display: flex; }
 .pane-foot { display: none; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 12px; padding-top: 18px; }
 
-@media (prefers-reduced-motion: reduce) { #menu, #face { transition: none; } }
+/* Focus layer */
+#focusCount { cursor: pointer; }
+#focusBar:not(:empty) { align-self: stretch; min-width: 40vw; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+#focusBar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+body.focus-break #focusCount, body.focus-break #focusLabel { color: var(--mid); }
+body.focus-break #focusBar i { background: var(--mid); }
+body.focus-paused #focusCount, body.focus-paused #focusBar { opacity: .45; }
+#focusDots { font: 10px/1 var(--ui); color: var(--dim); letter-spacing: .5em; font-style: normal; }
+#focusPrompt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font: 14px/1 var(--ui); font-style: normal; font-weight: normal; }
+#focusPrompt button { background: var(--soft); border: 1px solid var(--line); color: var(--fg); border-radius: 99px; padding: 10px 16px; cursor: pointer; }
+#focusPrompt button:hover { border-color: var(--accent); }
+#focusPrompt button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+body.focusing #bar { display: none !important; }
+body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { display: none !important; }
+
+/* Heads-up warning: two soft pulses, never a blink loop */
+@keyframes headsup { 0%, 50%, 100% { opacity: 1; } 25%, 75% { opacity: .25; } }
+.pulse { animation: headsup 1.8s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) { #menu, #face { transition: none; } .pulse { animation-duration: 3s; } }
 </style>
 </head>
 <body>
 
+<div id="safe" aria-hidden="true" style="position:fixed;inset:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden;pointer-events:none"></div>
 <main id="stage">
   <div id="face">
     <div id="date"></div>
@@ -275,6 +297,17 @@ body.portrait .pane-foot { display: flex; }
     <div id="time"></div>
     <div id="stack"></div>
     <div id="bar"></div>
+    <div id="focusCount" class="count" title="Tap to pause"></div>
+    <div id="focusBar"></div>
+    <div id="focusLabel" class="label"></div>
+    <div id="focusDots" aria-label="Sprints done today"></div>
+    <div id="focusPrompt" hidden>
+      <button type="button" data-act="break" class="main">Break</button>
+      <button type="button" data-act="again" class="main">Focus again</button>
+      <button type="button" data-act="flowdone" class="main">Done, take a break</button>
+      <button type="button" data-act="plus">+5 min</button>
+      <button type="button" data-act="done">Done</button>
+    </div>
     <div id="workCount" class="count"></div>
     <div id="workLabel" class="label"></div>
     <div id="lunch"></div>
@@ -285,6 +318,9 @@ body.portrait .pane-foot { display: flex; }
 
 <button id="menuBtn" class="icon" type="button" aria-label="Settings (M)" aria-controls="menu" aria-expanded="false">
   <svg class="i" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+</button>
+<button id="focusBtn" class="icon" type="button" aria-label="Focus timer (P)">
+  <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="11.5" r="6"/><path d="M10 11.5V8.5M8 2.5h4M15 5.5l1.2-1.2"/></svg>
 </button>
 <button id="fsBtn" class="icon" type="button" aria-label="Fullscreen (F)">
   <svg class="i" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>
@@ -304,6 +340,8 @@ body.portrait .pane-foot { display: flex; }
       <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Workday</button>
     <button type="button" role="tab" data-tab="events" aria-selected="false">
       <svg class="i" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>Events</button>
+    <button type="button" role="tab" data-tab="focus" aria-selected="false">
+      <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="11.5" r="6"/><path d="M10 11.5V8.5M8 2.5h4"/></svg>Focus</button>
     <button type="button" role="tab" data-tab="look" aria-selected="false">
       <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/></svg>Look</button>
     <button type="button" role="tab" data-tab="motion" aria-selected="false">
@@ -322,6 +360,10 @@ body.portrait .pane-foot { display: flex; }
       <h3>Message</h3>
       <label class="row"><span>Show custom message</span><input type="checkbox" role="switch" data-key="customMessageToggle"></label>
       <input type="text" data-key="customMessageInput" placeholder="PLEASE DO NOT DISTURB" aria-label="Custom message text">
+      <h3>Heads-up</h3>
+      <label class="row"><span>Warn before events, lunch and quitting time</span><input type="checkbox" role="switch" data-key="warnings"></label>
+      <label class="row"><span>Chime</span><input type="checkbox" role="switch" data-key="sound"></label>
+      <p class="note">A soft pulse at 15, 5 and 1 minute out. Lunch also shows a countdown for its last 15 minutes.</p>
       <label class="row" data-view="phone"><span>Workday progress bar</span><input type="checkbox" role="switch" data-key="phoneBar"></label>
     </section>
 
@@ -343,6 +385,22 @@ body.portrait .pane-foot { display: flex; }
         <button type="button" class="btn" id="importBtn">Import</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
+    </section>
+
+    <!-- FOCUS -->
+    <section data-pane="focus" hidden>
+      <p class="note">Short sprints with breaks. Press P or tap the timer icon to start or pause. Every 4th break is a long one.</p>
+      <h3>Preset</h3>
+      <div class="seg" role="radiogroup" data-seg="focusPreset" aria-label="Focus preset"></div>
+      <label class="row" data-flow="hide"><span>Focus</span><span class="slide"><input type="range" min="5" max="90" step="5" data-key="focusMin"><output></output></span></label>
+      <label class="row" data-flow="hide"><span>Break</span><span class="slide"><input type="range" min="1" max="30" step="1" data-key="breakMin"><output></output></span></label>
+      <label class="row" data-flow="hide"><span>Long break</span><span class="slide"><input type="range" min="5" max="45" step="5" data-key="longBreakMin"><output></output></span></label>
+      <p class="note" data-flow="hide">Minutes.</p>
+      <p class="note" data-flow="show">Flow counts up. Stop when you're ready; the break is a fifth of the time you worked.</p>
+      <h3>Working on</h3>
+      <input type="text" data-key="focusText" placeholder="Optional, shown under the timer" maxlength="60" aria-label="What you're working on">
+      <label class="row"><span>Chime</span><input type="checkbox" role="switch" data-key="sound"></label>
+      <button type="button" class="btn primary" id="startFocus" style="width:100%;margin-top:8px">Start focus</button>
     </section>
 
     <!-- LOOK -->
@@ -420,13 +478,13 @@ body.portrait .pane-foot { display: flex; }
     <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a>
     <button type="button" class="link" data-reset>Reset settings</button>
     <span class="ver"></span>
-    <span>Keys: M menu, F fullscreen</span>
+    <span>Keys: M menu, F fullscreen, P focus</span>
   </div>
 </aside>
 
 <script>
 'use strict';
-const VERSION = '2026.10.22.2';
+const VERSION = '2026.11.03';
 const STORE = 'clockthing.v2';
 
 // Defaults. Keys match the old (pre-2026.10) save format so existing settings carry over.
@@ -437,9 +495,12 @@ const DEFAULTS = {
   fontFamily: 'monospace', bold: false, italic: false, use24h: false, stardate: false,
   clockFontSize: 8, countdownFontSize: 5, messageFontSize: 3, weekdayScale: 1, desktopSpacing: 1.5,
   fontColor: '#ffffff', color: '#ffff00', bgColor: '#121212',
-  portraitClockSize: 16, portraitMessageSize: 2.2, mobileSpacing: 1.5, portraitTopPadding: 4, portraitBottomPadding: 10,
+  portraitClockSize: 16, portraitMessageSize: 2.2, mobileSpacing: 1.5, portraitTopPadding: 8, portraitBottomPadding: 10,
   antiBurnMode: 'bounce', mobileAntiBurnMode: 'off', antiBurnIntensity: 10, randomColorToggle: false,
-  phoneBar: true, wakeLock: true, tab: 'day'
+  phoneBar: true, wakeLock: true, tab: 'day',
+  warnings: true, sound: false,
+  focusPreset: 'classic', focusMin: 25, breakMin: 5, longBreakMin: 15, focusText: '',
+  focusState: null, focusDay: '', focusDone: 0
 };
 const MODES = [['off', 'Off'], ['shift', 'Shift'], ['float', 'Drift'], ['bounce', 'Bounce'], ['dim', 'Dim']];
 const ACCENTS = ['#ffff00', '#39ff14', '#00e5ff', '#ff3df5', '#ff8a00', '#ffffff'];
@@ -492,7 +553,7 @@ function fillControls() {
   $$('[data-key]').forEach(el => {
     const v = S[el.dataset.key];
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
-    const out = el.parentElement.querySelector('output'); if (out) out.value = el.value;
+    const out = el.closest('.slide')?.querySelector('output'); if (out) out.value = el.value;
   });
   $$('[data-seg]').forEach(seg => $$('button', seg).forEach(b => b.setAttribute('aria-checked', b.value === S[seg.dataset.seg])));
   const preset = ACCENTS.includes(String(S.color).toLowerCase());
@@ -513,6 +574,7 @@ function applySettings() {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   $('meta[name=theme-color]').content = S.bgColor;
   body.classList.toggle('show-bar', !!S.phoneBar);
+  body.classList.toggle('flow-preset', S.focusPreset === 'flow');
   const bounceSomewhere = S.antiBurnMode === 'bounce' || S.mobileAntiBurnMode === 'bounce';
   $('[data-key=randomColorToggle]').closest('.row').hidden = !bounceSomewhere;
   setMotion();
@@ -524,18 +586,27 @@ function set(key, value) { S[key] = value; save(); fillControls(); applySettings
 
 $$('[data-key]').forEach(el => {
   el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
-    const out = el.parentElement.querySelector('output'); if (out) out.value = el.value;
+    const out = el.closest('.slide')?.querySelector('output'); if (out) out.value = el.value;
     S[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
-    if (el.dataset.key === 'color') fillControls();
+    if (['focusMin', 'breakMin', 'longBreakMin'].includes(el.dataset.key)) S.focusPreset = 'custom';
+    if (el.dataset.key === 'color' || el.type === 'checkbox' || el.type === 'range') fillControls();
     save(); applySettings();
   });
 });
 
 // Segmented controls
-$$('[data-seg]').forEach(seg => MODES.forEach(([value, label]) => {
+const PRESETS = { tiny: [10, 2, 10], classic: [25, 5, 15], deep: [50, 10, 20], flow: null };
+const SEGS = { antiBurnMode: MODES, mobileAntiBurnMode: MODES,
+  focusPreset: [['tiny', 'Tiny start'], ['classic', 'Classic'], ['deep', 'Deep'], ['flow', 'Flow']] };
+function applyPreset(v) {
+  S.focusPreset = v;
+  if (PRESETS[v]) [S.focusMin, S.breakMin, S.longBreakMin] = PRESETS[v];
+  save(); fillControls(); applySettings();
+}
+$$('[data-seg]').forEach(seg => SEGS[seg.dataset.seg].forEach(([value, label]) => {
   const b = document.createElement('button');
   b.type = 'button'; b.setAttribute('role', 'radio'); b.value = value; b.textContent = label;
-  b.addEventListener('click', () => set(seg.dataset.seg, value));
+  b.addEventListener('click', () => seg.dataset.seg === 'focusPreset' ? applyPreset(value) : set(seg.dataset.seg, value));
   seg.append(b);
 }));
 
@@ -553,6 +624,136 @@ $$('[data-reset]').forEach(b => b.addEventListener('click', () => {
   S = { ...DEFAULTS, customEvents: S.customEvents, tab: S.tab };
   save(); fillControls(); applySettings();
 }));
+
+// ---------- Sound (made on the fly, no files) ----------
+let audio = null;
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!audio && AC) { try { audio = new AC(); } catch {} }
+  if (audio && audio.state === 'suspended') audio.resume().catch(() => {});
+}
+function chime(times = 1) {
+  if (!S.sound || !audio) return;
+  const t0 = audio.currentTime + 0.05;
+  for (let i = 0; i < times; i++) [880, 660].forEach((f, j) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = t0 + i * 0.7 + j * 0.22;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.65);
+  });
+}
+function pulse(ids) {
+  ids.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+    setTimeout(() => el.classList.remove('pulse'), 2000);
+  });
+}
+
+// ---------- Heads-up warnings: 15, 5 and 1 minute before events, lunch and quitting time ----------
+const fired = new Set();
+function headsUp(key, secs, ids) {
+  for (const m of [15, 5, 1]) {
+    if (secs <= m * 60 && secs > m * 60 - 30) {
+      const k = new Date().toDateString() + key + m;
+      if (!fired.has(k)) { fired.add(k); pulse(ids); chime(m === 1 ? 2 : 1); }
+    }
+  }
+}
+
+// ---------- Focus layer (Pomodoro, but forgiving) ----------
+const mmss = secs => { const t = Math.max(0, Math.round(secs)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`; };
+const F = () => S.focusState;
+const todayKey = () => new Date().toDateString();
+const doneToday = () => S.focusDay === todayKey() ? Number(S.focusDone) || 0 : 0;
+function countSprint() { S.focusDone = doneToday() + 1; S.focusDay = todayKey(); }
+function setFocus(state) {
+  S.focusState = state; save();
+  body.classList.toggle('focusing', !!state);
+  tick(); wake();
+}
+function startFocus() {
+  ensureAudio();
+  const now = Date.now(), mins = Number(S.focusMin);
+  setFocus(S.focusPreset === 'flow' ? { phase: 'focus', flow: true, startedAt: now }
+                                    : { phase: 'focus', endsAt: now + mins * 60e3, total: mins * 60e3 });
+}
+function breakMinutes() {
+  const f = F() || {};
+  if (f.flowBreak) return { mins: f.flowBreak, long: false };
+  const long = doneToday() > 0 && doneToday() % 4 === 0;
+  return { mins: Number(long ? S.longBreakMin : S.breakMin), long };
+}
+function startBreak() {
+  const { mins, long } = breakMinutes();
+  setFocus({ phase: 'break', long, endsAt: Date.now() + mins * 60e3, total: mins * 60e3 });
+}
+function plusFive() { setFocus({ phase: 'focus', extended: true, endsAt: Date.now() + 5 * 60e3, total: 5 * 60e3 }); }
+function finishFlow() {
+  const f = F(), worked = (f.paused != null ? f.paused : Date.now() - f.startedAt) / 60e3;
+  countSprint(); chime(1);
+  setFocus({ phase: 'prompt', after: 'focus', flowBreak: Math.max(1, Math.round(worked / 5)) });
+}
+function stopFocus() { setFocus(null); }
+function togglePause() {
+  const f = F(); if (!f || f.phase === 'prompt') return;
+  const now = Date.now();
+  if (f.paused != null) { if (f.flow) f.startedAt = now - f.paused; else f.endsAt = now + f.paused; f.paused = null; }
+  else f.paused = f.flow ? now - f.startedAt : f.endsAt - now;
+  setFocus({ ...f });
+}
+function focusPrimary() {
+  ensureAudio();
+  const f = F();
+  if (!f) startFocus();
+  else if (f.phase === 'prompt') (f.after === 'focus' ? startBreak : startFocus)();
+  else togglePause();
+}
+function focusTick() {
+  const f = F(), now = Date.now(), prompt = $('#focusPrompt'), bar = $('#focusBar');
+  body.classList.toggle('focus-break', !!f && f.phase === 'break');
+  body.classList.toggle('focus-paused', !!f && f.paused != null);
+  if (!f) {
+    setText('focusCount', ''); setText('focusLabel', ''); setText('focusDots', '');
+    bar.replaceChildren(); prompt.hidden = true; return;
+  }
+  let count = '', label = '', frac = null;
+  if (f.phase === 'prompt') {
+    label = f.after === 'focus' ? 'Sprint done' : 'Break’s over';
+  } else if (f.flow) {
+    count = mmss((f.paused != null ? f.paused : now - f.startedAt) / 1000);
+    label = S.focusText || 'Flow';
+  } else {
+    const left = f.paused != null ? f.paused : f.endsAt - now;
+    if (left <= 0) {
+      if (f.phase === 'focus' && !f.extended) countSprint();
+      chime(2); pulse(['focusLabel']);
+      setFocus({ phase: 'prompt', after: f.phase }); return;
+    }
+    if (f.phase === 'focus' && left <= 60e3 && !f.warned) { f.warned = true; save(); pulse(['focusCount', 'focusBar']); }
+    count = mmss(Math.ceil(left / 1000)); frac = left / f.total;
+    label = f.phase === 'break' ? (f.long ? 'Long break' : 'Break') : (S.focusText || 'Focus');
+  }
+  if (f.paused != null) label += ' · paused';
+  setText('focusCount', count); setText('focusLabel', label);
+  setText('focusDots', '●'.repeat(Math.min(doneToday(), 12)));
+  if (frac == null) bar.replaceChildren();
+  else { if (!bar.firstChild) bar.append(document.createElement('i')); bar.firstChild.style.width = (frac * 100).toFixed(2) + '%'; }
+  // Buttons for the moment we're in
+  const show = { break: false, again: false, flowdone: false, plus: false, done: false };
+  if (f.phase === 'prompt' && f.after === 'focus') Object.assign(show, { break: true, plus: !f.flowBreak, done: true });
+  if (f.phase === 'prompt' && f.after === 'break') Object.assign(show, { again: true, done: true });
+  if (f.flow && f.phase === 'focus') show.flowdone = true;
+  $$('#focusPrompt button').forEach(b => { b.hidden = !show[b.dataset.act]; });
+  if (show.break) { const { mins, long } = breakMinutes(); prompt.querySelector('[data-act=break]').textContent = `${long ? 'Long break' : 'Break'} ${mins} min`; }
+  prompt.hidden = !Object.values(show).some(Boolean);
+}
+$('#focusPrompt').addEventListener('click', e => {
+  const act = e.target.closest('button')?.dataset.act; if (!act) return;
+  e.stopPropagation(); ensureAudio();
+  ({ break: startBreak, again: startFocus, flowdone: finishFlow, plus: plusFive, done: stopFocus })[act]();
+});
+$('#focusCount').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
 
 // ---------- Clock ----------
 const pad = n => String(n).padStart(2, '0');
@@ -589,9 +790,13 @@ function tick() {
   // Workday
   const start = at(now, S.startTime), end = at(now, S.endTime);
   const working = day >= 1 && day <= 5 && now >= start && now < end;
-  setText('workCount', working ? hms((end - now) / 1000) : '');
-  setText('workLabel', S.customMessageToggle ? S.customMessageInput : (working ? 'Time left in workday' : ''));
-  setText('lunch', working && now >= at(now, S.lunchStart) && now < at(now, S.lunchEnd) ? 'LUNCH TIME' : '');
+  const focusing = !!S.focusState;   // the focus timer takes the workday countdown's spot
+  focusTick();
+  setText('workCount', working && !focusing ? hms((end - now) / 1000) : '');
+  setText('workLabel', S.customMessageToggle ? S.customMessageInput : (working && !focusing ? 'Time left in workday' : ''));
+  const lunchStart = at(now, S.lunchStart), toLunch = lunchStart - now;
+  setText('lunch', working && now >= lunchStart && now < at(now, S.lunchEnd) ? 'LUNCH TIME'
+    : working && S.warnings && toLunch > 0 && toLunch <= 15 * 60e3 ? 'LUNCH IN ' + mmss(toLunch / 1000) : '');
   const bar = $('#bar');
   if (working) {
     if (!bar.firstChild) bar.append(document.createElement('i'));
@@ -607,6 +812,12 @@ function tick() {
   }
   setText('eventCount', next ? hms(diff / 1000) : '');
   setText('eventLabel', next ? next.name : '');
+
+  if (S.warnings) {
+    if (working) headsUp('end', (end - now) / 1000, ['workCount', 'workLabel']);
+    if (working && toLunch > 0) headsUp('lunch', toLunch / 1000, ['lunch']);
+    if (next) headsUp('ev' + next.name + next.time, diff / 1000, ['eventCount', 'eventLabel']);
+  }
   fitFace();
 }
 
@@ -614,9 +825,21 @@ function tick() {
 // or the space left beside/above the open settings panel so you can see your changes.
 function fitFace() {
   const phone = isPhone(), open = menuOpen();
-  let w = innerWidth - 24, h = innerHeight - 24;
-  if (open && phone) h = innerHeight - $('#menu').offsetHeight - face.offsetTop - 16;
-  if (open && !phone) w = innerWidth - $('#menu').offsetWidth - 24;
+  let w = innerWidth - 24, h = innerHeight - 24, top = '';
+  if (phone) {
+    // Phone view: the clock sits between the top padding (below the notch) and the bottom padding,
+    // or the top of the settings sheet while it's open, and shrinks to fit that space.
+    const safe = getComputedStyle($('#safe')), vh = innerHeight / 100;
+    const y0 = parseFloat(safe.paddingTop) + Number(S.portraitTopPadding) * vh;
+    let y1 = open ? innerHeight - $('#menu').offsetHeight - 12
+                  : innerHeight - parseFloat(safe.paddingBottom) - Number(S.portraitBottomPadding) * vh;
+    if (y1 - y0 < 120) y1 = y0 + 120;
+    // Top padding is the exact gap above the clock; it only shrinks if it would run past the bottom.
+    h = y1 - y0;
+    const k0 = Math.min(1, w / face.offsetWidth, h / face.offsetHeight);
+    top = (y0 + face.offsetHeight * k0 / 2).toFixed(1) + 'px';
+  } else if (open) w = innerWidth - $('#menu').offsetWidth - 24;
+  if (face.style.top !== top) face.style.top = top;
   const k = Math.min(1, w / face.offsetWidth, h / face.offsetHeight);
   const scale = k < 1 ? Math.max(0.2, k).toFixed(3) : '';
   if (face.style.scale !== scale) face.style.scale = scale;
@@ -775,6 +998,9 @@ $('#menu').addEventListener('touchend', e => {
 const fsBtn = $('#fsBtn');
 const canFS = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 fsBtn.hidden = !canFS;
+body.classList.toggle('no-fs', !canFS);
+$('#focusBtn').addEventListener('click', focusPrimary);
+$('#startFocus').addEventListener('click', () => { setMenu(false); if (F()) stopFocus(); startFocus(); });
 function toggleFullscreen() {
   if (!canFS) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -790,7 +1016,8 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'f') toggleFullscreen();
   else if (k === 'm') setMenu(!menuOpen());
-  else if (e.key === 'Escape') setMenu(false);
+  else if (k === 'p') focusPrimary();
+  else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (F()) stopFocus(); }
 });
 
 let idleTimer = 0, dimTimer = 0;
@@ -799,12 +1026,15 @@ function wake() {
   clearTimeout(idleTimer); clearTimeout(dimTimer);
   idleTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('idle'); }, 3000);
   if (canWake && S.wakeLock && isPhone() && !wakeSentinel) setWakeLock();
-  if (currentMode() === 'dim') dimTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('dimmed'); }, 15000);
+  if (currentMode() === 'dim' && !F()) dimTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('dimmed'); }, 15000);
 }
 ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (S.sound) ensureAudio(); }, { passive: true }));
 
 // ---------- Start ----------
 $$('.ver').forEach(el => { el.textContent = 'v' + VERSION; });
+if (S.focusState && S.focusState.endsAt && Date.now() - S.focusState.endsAt > 3600e3) S.focusState = null; // stale timer from hours ago
+body.classList.toggle('focusing', !!S.focusState);
 setView();
 fillControls();
 renderEvents();
