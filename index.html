@@ -276,6 +276,9 @@ body.focus-paused #focusCount, body.focus-paused #focusBar { opacity: .45; }
 #focusPrompt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font: 14px/1 var(--ui); font-style: normal; font-weight: normal; }
 #focusPrompt button { background: var(--soft); border: 1px solid var(--line); color: var(--fg); border-radius: 99px; padding: 10px 16px; cursor: pointer; }
 #focusPrompt button:hover { border-color: var(--accent); }
+#focusPrompt button.quiet { background: none; border-color: transparent; color: var(--dim); padding: 8px 10px; font-size: 13px; transition: opacity .4s; }
+#focusPrompt button.quiet:hover { color: var(--fg); border-color: var(--line); }
+body.idle #focusPrompt button.quiet { opacity: 0; pointer-events: none; }
 #focusPrompt button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
 body.focusing #bar { display: none !important; }
 body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { display: none !important; }
@@ -307,6 +310,10 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
       <button type="button" data-act="flowdone" class="main">Done, take a break</button>
       <button type="button" data-act="plus">+5 min</button>
       <button type="button" data-act="done">Done</button>
+      <button type="button" data-act="finish" class="quiet">Finished early</button>
+      <button type="button" data-act="restart" class="quiet">Restart</button>
+      <button type="button" data-act="skip" class="quiet">Skip break</button>
+      <button type="button" data-act="stop" class="quiet">Stop</button>
     </div>
     <div id="workCount" class="count"></div>
     <div id="workLabel" class="label"></div>
@@ -389,7 +396,7 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
 
     <!-- FOCUS -->
     <section data-pane="focus" hidden>
-      <p class="note">Short sprints with breaks. Press P or tap the timer icon to start or pause. Every 4th break is a long one.</p>
+      <p class="note">Short sprints with breaks. Press P or tap the timer icon to start or pause, R to restart after an interruption. Every 4th break is a long one.</p>
       <h3>Preset</h3>
       <div class="seg" role="radiogroup" data-seg="focusPreset" aria-label="Focus preset"></div>
       <label class="row" data-flow="hide"><span>Focus</span><span class="slide"><input type="range" min="5" max="90" step="5" data-key="focusMin"><output></output></span></label>
@@ -478,7 +485,7 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
     <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a>
     <button type="button" class="link" data-reset>Reset settings</button>
     <span class="ver"></span>
-    <span>Keys: M menu, F fullscreen, P focus</span>
+    <span>Keys: M menu, F fullscreen, P focus, R restart</span>
   </div>
 </aside>
 
@@ -695,6 +702,9 @@ function finishFlow() {
   setFocus({ phase: 'prompt', after: 'focus', flowBreak: Math.max(1, Math.round(worked / 5)) });
 }
 function stopFocus() { setFocus(null); }
+// Task done before the timer: counts as a sprint and goes straight to the break choice.
+function finishEarly() { const f = F(); if (!f.extended) countSprint(); chime(1); setFocus({ phase: 'prompt', after: 'focus' }); }
+function skipBreak() { setFocus({ phase: 'prompt', after: 'break' }); }
 function togglePause() {
   const f = F(); if (!f || f.phase === 'prompt') return;
   const now = Date.now();
@@ -740,7 +750,9 @@ function focusTick() {
   if (frac == null) bar.replaceChildren();
   else { if (!bar.firstChild) bar.append(document.createElement('i')); bar.firstChild.style.width = (frac * 100).toFixed(2) + '%'; }
   // Buttons for the moment we're in
-  const show = { break: false, again: false, flowdone: false, plus: false, done: false };
+  const show = { break: false, again: false, flowdone: false, plus: false, done: false, finish: false, restart: false, skip: false, stop: false };
+  if (f.phase === 'focus') Object.assign(show, { finish: !f.flow, restart: true, stop: true });
+  if (f.phase === 'break') Object.assign(show, { skip: true, stop: true });
   if (f.phase === 'prompt' && f.after === 'focus') Object.assign(show, { break: true, plus: !f.flowBreak, done: true });
   if (f.phase === 'prompt' && f.after === 'break') Object.assign(show, { again: true, done: true });
   if (f.flow && f.phase === 'focus') show.flowdone = true;
@@ -751,7 +763,8 @@ function focusTick() {
 $('#focusPrompt').addEventListener('click', e => {
   const act = e.target.closest('button')?.dataset.act; if (!act) return;
   e.stopPropagation(); ensureAudio();
-  ({ break: startBreak, again: startFocus, flowdone: finishFlow, plus: plusFive, done: stopFocus })[act]();
+  ({ break: startBreak, again: startFocus, flowdone: finishFlow, plus: plusFive, done: stopFocus,
+     finish: finishEarly, restart: startFocus, skip: skipBreak, stop: stopFocus })[act]();
 });
 $('#focusCount').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
 
@@ -1017,6 +1030,7 @@ document.addEventListener('keydown', e => {
   if (k === 'f') toggleFullscreen();
   else if (k === 'm') setMenu(!menuOpen());
   else if (k === 'p') focusPrimary();
+  else if (k === 'r' && F() && F().phase === 'focus') startFocus();
   else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (F()) stopFocus(); }
 });
 
