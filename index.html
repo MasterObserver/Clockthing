@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   Clockthing by Adam Slechta  https://adamslechta.com/clockthing/
-  One file, no build step, no tracking. Settings live in this browser's localStorage.
+  No build step, no tracking. Settings live in this browser's localStorage.
+  Publish index.html together with sw.js, manifest.webmanifest and both app icons.
   This exact file is published in two places and must stay identical:
     GitHub   https://github.com/MasterObserver/Clockthing  (index.html)
     Website  ~/Sites/adamslechta-site/site/clockthing/index.html
@@ -25,6 +26,8 @@
 <meta property="og:image" content="https://adamslechta.com/assets/img/clockthing-preview.jpg">
 <link rel="canonical" href="https://adamslechta.com/clockthing/">
 <meta name="theme-color" content="#121212">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./clockthing-icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -173,7 +176,7 @@ body.portrait .head { padding-top: 8px; }
 .row > span:first-child { color: var(--mid); }
 .note { color: var(--dim); font-size: 12px; padding: 4px 0; }
 
-.pane input[type=text], .pane input[type=time], .pane select {
+.pane input[type=text], .pane input[type=time], .pane input[type=date], .pane input[type=number], .pane select {
   background: var(--soft); border: 1px solid transparent; border-radius: 8px;
   padding: 6px 10px; outline: none; color-scheme: dark; min-height: 32px;
 }
@@ -246,14 +249,23 @@ body.portrait .head { padding-top: 8px; }
 }
 #dayPick button[aria-pressed=true] { background: var(--accent); color: var(--bg); font-weight: 600; }
 #addEvent { width: 100%; margin-top: 4px; }
-#events { list-style: none; display: grid; }
-#events li { display: grid; grid-template-columns: 1fr auto auto 28px; gap: 10px; align-items: center; min-height: 40px; }
-#events li + li { border-top: 1px solid var(--soft); }
-#events li strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#events li span { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-#events li button { width: 28px; height: 28px; border-radius: 8px; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 16px; }
-#events li button:hover { background: var(--soft); color: var(--fg); }
+.items { list-style: none; display: grid; }
+.items li { display: grid; grid-template-columns: 1fr auto auto 28px; gap: 10px; align-items: center; min-height: 40px; }
+.items li + li { border-top: 1px solid var(--soft); }
+.items li strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.items li span { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.items li button { width: 28px; height: 28px; border-radius: 8px; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 16px; }
+.items li button:hover { background: var(--soft); color: var(--fg); }
 #events:empty::after { content: "No events yet."; color: var(--dim); font-size: 12px; padding: 6px 0; }
+#countdowns:empty::after { content: "No countdowns yet."; color: var(--dim); font-size: 12px; padding: 6px 0; }
+#newCountdown { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-top: 6px; }
+#newCountdown #cdName { grid-column: 1 / -1; }
+#timerChips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px; }
+#timerChips button { background: var(--soft); border: 0; border-radius: 99px; padding: 7px 12px; font-size: 12px; color: var(--fg); cursor: pointer; }
+#timerChips button:hover { background: var(--accent); color: var(--bg); }
+.hms { display: flex; gap: 6px; align-items: center; }
+.hms input { width: 58px; text-align: center; }
+.hms span { color: var(--dim); font-size: 12px; }
 
 /* Desktop-only and phone-only controls */
 body.portrait [data-view=desktop], body:not(.portrait) [data-view=phone] { display: none !important; }
@@ -281,6 +293,23 @@ body.focus-paused #focusCount, body.focus-paused #focusBar { opacity: .45; }
 body.idle #focusPrompt button.quiet { opacity: 0; pointer-events: none; }
 #focusPrompt button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
 body.focusing #bar { display: none !important; }
+/* Timer */
+#timerCount { cursor: pointer; }
+body.timer-paused #timerCount { opacity: .45; }
+body.timer-done #timerCount, body.timer-done #timerLabel { color: var(--fg); }
+#timerCtl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font: 14px/1 var(--ui); font-style: normal; font-weight: normal; }
+#timerCtl button { background: none; border: 1px solid transparent; color: var(--dim); border-radius: 99px; padding: 8px 10px; font-size: 13px; cursor: pointer; transition: opacity .4s; }
+#timerCtl button:hover { color: var(--fg); border-color: var(--line); }
+#timerCtl button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; font-size: 14px; padding: 10px 16px; }
+body.idle #timerCtl button:not(.main) { opacity: 0; pointer-events: none; }
+body:not(.layout-top) [data-layout=top] { display: none !important; }
+html, body { touch-action: manipulation; } /* no double-tap zoom, so double-tap can switch layouts */
+#toast {
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 25;
+  font: 13px/1 var(--ui); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 99px; padding: 10px 16px; opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+#toast.show { opacity: 1; }
 body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { display: none !important; }
 
 /* Heads-up warning: two soft pulses, never a blink loop */
@@ -315,14 +344,26 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
       <button type="button" data-act="skip" class="quiet">Skip break</button>
       <button type="button" data-act="stop" class="quiet">Stop</button>
     </div>
+    <div id="timerCount" class="count" title="Tap to pause"></div>
+    <div id="timerLabel" class="label"></div>
+    <div id="timerCtl" hidden>
+      <button type="button" data-t="dismiss" class="main">Dismiss</button>
+      <button type="button" data-t="pause">Pause</button>
+      <button type="button" data-t="plus">+1 min</button>
+      <button type="button" data-t="reset">Restart</button>
+      <button type="button" data-t="stop">Stop</button>
+    </div>
     <div id="workCount" class="count"></div>
     <div id="workLabel" class="label"></div>
     <div id="lunch"></div>
     <div id="eventCount" class="count"></div>
     <div id="eventLabel" class="label"></div>
+    <div id="cdCount" class="count"></div>
+    <div id="cdLabel" class="label"></div>
   </div>
 </main>
 
+<div id="toast" role="status"></div>
 <button id="menuBtn" class="icon" type="button" aria-label="Settings (M)" aria-controls="menu" aria-expanded="false">
   <svg class="i" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
 </button>
@@ -348,7 +389,7 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
     <button type="button" role="tab" data-tab="events" aria-selected="false">
       <svg class="i" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>Events</button>
     <button type="button" role="tab" data-tab="focus" aria-selected="false">
-      <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="11.5" r="6"/><path d="M10 11.5V8.5M8 2.5h4"/></svg>Focus</button>
+      <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="11.5" r="6"/><path d="M10 11.5V8.5M8 2.5h4"/></svg>Timers</button>
     <button type="button" role="tab" data-tab="look" aria-selected="false">
       <svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/></svg>Look</button>
     <button type="button" role="tab" data-tab="motion" aria-selected="false">
@@ -386,16 +427,37 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
       <p class="note">Pick days, or none for every day.</p>
       <button type="button" class="btn primary" id="addEvent">Add event</button>
       <h3>Your events</h3>
-      <ul id="events"></ul>
+      <ul id="events" class="items"></ul>
       <div class="btns">
         <button type="button" class="btn" id="exportEvents">Export</button>
         <button type="button" class="btn" id="importBtn">Import</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
+      <h3>Countdowns</h3>
+      <p class="note">Count down to a date, days ahead if you like: a trip, a launch, a deadline. The soonest one shows on the clock.</p>
+      <label class="row"><span>Show countdown</span><input type="checkbox" role="switch" data-key="showCountdowns"></label>
+      <div id="newCountdown">
+        <input type="text" id="cdName" placeholder="Name" aria-label="Countdown name" maxlength="80">
+        <input type="date" id="cdDate" aria-label="Countdown date">
+        <input type="time" id="cdTime" aria-label="Countdown time" value="09:00">
+      </div>
+      <button type="button" class="btn primary" id="addCountdown" style="margin-top:8px">Add countdown</button>
+      <ul id="countdowns" class="items" style="margin-top:8px"></ul>
     </section>
 
     <!-- FOCUS -->
     <section data-pane="focus" hidden>
+      <h3>Timer</h3>
+      <p class="note">Tap a time to start. Leave the custom time at zero for a stopwatch. Press T to start or pause.</p>
+      <div id="timerChips"></div>
+      <div class="row"><span>Custom</span><span class="hms">
+        <input type="number" id="tH" min="0" max="23" value="0" aria-label="Hours"><span>h</span>
+        <input type="number" id="tM" min="0" max="59" value="0" aria-label="Minutes"><span>m</span>
+        <input type="number" id="tS" min="0" max="59" value="0" aria-label="Seconds"><span>s</span></span></div>
+      <input type="text" data-key="timerName" placeholder="Name, optional (Pasta, Render, Laundry)" maxlength="40" aria-label="Timer name">
+      <label class="row"><span>Ring when done</span><input type="checkbox" role="switch" data-key="timerSound"></label>
+      <button type="button" class="btn primary" id="startTimer" style="width:100%;margin-top:8px">Start timer</button>
+      <h3>Focus sprints</h3>
       <p class="note">Short sprints with breaks. Press P or tap the timer icon to start or pause, R to restart after an interruption. Every 4th break is a long one.</p>
       <h3>Preset</h3>
       <div class="seg" role="radiogroup" data-seg="focusPreset" aria-label="Focus preset"></div>
@@ -450,6 +512,10 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
       <label class="row" data-view="desktop"><span>Weekdays</span><span class="slide"><input type="range" min="0.5" max="2.5" step="0.1" data-key="weekdayScale"><output></output></span></label>
       <label class="row" data-view="desktop"><span>Spacing</span><span class="slide"><input type="range" min="0" max="10" step="0.1" data-key="desktopSpacing"><output></output></span></label>
 
+      <h3 data-view="phone">Phone layout</h3>
+      <div class="seg" role="radiogroup" data-seg="phoneLayout" aria-label="Phone layout" data-view="phone"></div>
+      <label class="row" data-view="phone" data-layout="top"><span>Top half height</span><span class="slide"><input type="range" min="30" max="70" step="5" data-key="topArea"><output></output></span></label>
+      <p class="note" data-view="phone">Double-tap the clock to switch. Top half leaves the bottom of the screen free for a picture-in-picture video.</p>
       <h3 data-view="phone">Phone size</h3>
       <label class="row" data-view="phone"><span>Clock</span><span class="slide"><input type="range" min="1" max="25" step="0.1" data-key="portraitClockSize"><output></output></span></label>
       <label class="row" data-view="phone"><span>Text</span><span class="slide"><input type="range" min="1" max="10" step="0.1" data-key="portraitMessageSize"><output></output></span></label>
@@ -485,13 +551,13 @@ body.flow-preset [data-flow=hide], body:not(.flow-preset) [data-flow=show] { dis
     <a href="https://github.com/MasterObserver/Clockthing" target="_blank" rel="noopener">GitHub</a>
     <button type="button" class="link" data-reset>Reset settings</button>
     <span class="ver"></span>
-    <span>Keys: M menu, F fullscreen, P focus, R restart</span>
+    <span>Keys: M menu, F fullscreen, P focus, R restart, T timer</span>
   </div>
 </aside>
 
 <script>
 'use strict';
-const VERSION = '2026.11.03';
+const VERSION = '2026.12.24';
 const STORE = 'clockthing.v2';
 
 // Defaults. Keys match the old (pre-2026.10) save format so existing settings carry over.
@@ -507,7 +573,10 @@ const DEFAULTS = {
   phoneBar: true, wakeLock: true, tab: 'day',
   warnings: true, sound: false,
   focusPreset: 'classic', focusMin: 25, breakMin: 5, longBreakMin: 15, focusText: '',
-  focusState: null, focusDay: '', focusDone: 0
+  focusState: null, focusDay: '', focusDone: 0,
+  phoneLayout: 'full', topArea: 50,
+  timerState: null, timerName: '', timerSound: true, timerLast: 300,
+  countdowns: [], showCountdowns: true
 };
 const MODES = [['off', 'Off'], ['shift', 'Shift'], ['float', 'Drift'], ['bounce', 'Bounce'], ['dim', 'Dim']];
 const ACCENTS = ['#ffff00', '#39ff14', '#00e5ff', '#ff3df5', '#ff8a00', '#ffffff'];
@@ -525,7 +594,7 @@ function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } c
 
 function loadSettings() {
   const saved = readJSON(STORE);
-  if (saved) return { ...DEFAULTS, ...saved, customEvents: cleanEvents(saved.customEvents) };
+  if (saved) return { ...DEFAULTS, ...saved, customEvents: cleanEvents(saved.customEvents), countdowns: cleanCountdowns(saved.countdowns) };
   // First run: carry over anything the old (pre-2026.10) Clockthing saved.
   const old = readJSON('clockthingSettings') || {};
   const s = { ...DEFAULTS };
@@ -543,6 +612,12 @@ function loadSettings() {
 let S = loadSettings();
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} }
 
+function cleanCountdowns(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(c => c && typeof c.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.date))
+    .map(c => ({ name: c.name.slice(0, 80), date: c.date, time: /^\d{1,2}:\d{2}$/.test(c.time) ? c.time.padStart(5, '0') : '00:00' }));
+}
 function cleanEvents(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -582,6 +657,7 @@ function applySettings() {
   $('meta[name=theme-color]').content = S.bgColor;
   body.classList.toggle('show-bar', !!S.phoneBar);
   body.classList.toggle('flow-preset', S.focusPreset === 'flow');
+  body.classList.toggle('layout-top', S.phoneLayout === 'top');
   const bounceSomewhere = S.antiBurnMode === 'bounce' || S.mobileAntiBurnMode === 'bounce';
   $('[data-key=randomColorToggle]').closest('.row').hidden = !bounceSomewhere;
   setMotion();
@@ -604,7 +680,8 @@ $$('[data-key]').forEach(el => {
 // Segmented controls
 const PRESETS = { tiny: [10, 2, 10], classic: [25, 5, 15], deep: [50, 10, 20], flow: null };
 const SEGS = { antiBurnMode: MODES, mobileAntiBurnMode: MODES,
-  focusPreset: [['tiny', 'Tiny start'], ['classic', 'Classic'], ['deep', 'Deep'], ['flow', 'Flow']] };
+  focusPreset: [['tiny', 'Tiny start'], ['classic', 'Classic'], ['deep', 'Deep'], ['flow', 'Flow']],
+  phoneLayout: [['full', 'Full screen'], ['top', 'Top half']] };
 function applyPreset(v) {
   S.focusPreset = v;
   if (PRESETS[v]) [S.focusMin, S.breakMin, S.longBreakMin] = PRESETS[v];
@@ -627,8 +704,8 @@ ACCENTS.forEach(c => {
 });
 
 $$('[data-reset]').forEach(b => b.addEventListener('click', () => {
-  if (!confirm('Reset all settings? Your events stay.')) return;
-  S = { ...DEFAULTS, customEvents: S.customEvents, tab: S.tab };
+  if (!confirm('Reset all settings? Your events and countdowns stay.')) return;
+  S = { ...DEFAULTS, customEvents: S.customEvents, countdowns: S.countdowns, tab: S.tab };
   save(); fillControls(); applySettings();
 }));
 
@@ -639,8 +716,8 @@ function ensureAudio() {
   if (!audio && AC) { try { audio = new AC(); } catch {} }
   if (audio && audio.state === 'suspended') audio.resume().catch(() => {});
 }
-function chime(times = 1) {
-  if (!S.sound || !audio) return;
+function chime(times = 1, force = false) {
+  if ((!S.sound && !force) || !audio) return;
   const t0 = audio.currentTime + 0.05;
   for (let i = 0; i < times; i++) [880, 660].forEach((f, j) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = t0 + i * 0.7 + j * 0.22;
@@ -768,6 +845,100 @@ $('#focusPrompt').addEventListener('click', e => {
 });
 $('#focusCount').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
 
+// ---------- Timer (a kitchen timer; zero minutes makes it a stopwatch) ----------
+const TM = () => S.timerState;
+function setTimer(state) { S.timerState = state; save(); tick(); wake(); }
+function startTimer(secs, name = S.timerName) {
+  ensureAudio();
+  const now = Date.now();
+  if (secs > 0) S.timerLast = secs;
+  setTimer(secs > 0 ? { name, total: secs * 1000, endsAt: now + secs * 1000 } : { name, total: 0, startedAt: now });
+}
+function timerPause() {
+  const t = TM(); if (!t || t.done) return;
+  const now = Date.now();
+  if (t.paused != null) { if (t.total) t.endsAt = now + t.paused; else t.startedAt = now - t.paused; t.paused = null; }
+  else t.paused = t.total ? t.endsAt - now : now - t.startedAt;
+  setTimer({ ...t });
+}
+function timerPlus() {
+  const t = TM(); if (!t) return;
+  if (t.done) return setTimer({ name: t.name, total: 60e3, endsAt: Date.now() + 60e3 });
+  if (!t.total) return;
+  if (t.paused != null) t.paused += 60e3; else t.endsAt += 60e3;
+  t.total += 60e3; setTimer({ ...t });
+}
+function timerRestart() { const t = TM(); if (t) startTimer(t.total / 1000, t.name); }
+function timerStop() { setTimer(null); }
+function timerKey() { const t = TM(); if (!t) startTimer(Number(S.timerLast) || 300); else if (t.done) timerStop(); else timerPause(); }
+function timerTick() {
+  const t = TM(), now = Date.now(), ctl = $('#timerCtl');
+  body.classList.toggle('timer-done', !!t && !!t.done);
+  body.classList.toggle('timer-paused', !!t && t.paused != null);
+  if (!t) { setText('timerCount', ''); setText('timerLabel', ''); ctl.hidden = true; return; }
+  let count = '', label = t.name || (t.total ? 'Timer' : 'Stopwatch');
+  if (t.total && !t.done) {
+    const left = t.paused != null ? t.paused : t.endsAt - now;
+    if (left <= 0) { t.done = true; t.doneAt = t.endsAt; save(); pulse(['timerCount', 'timerLabel']); chime(3, S.timerSound); }
+    else count = mmss(Math.ceil(left / 1000));
+  }
+  if (t.done) {
+    const over = now - t.doneAt;
+    count = '+' + mmss(over / 1000); label += ' \u00b7 time\u2019s up';
+    if (over >= 60e3 && !t.rang) { t.rang = true; save(); pulse(['timerCount', 'timerLabel']); chime(2, S.timerSound); } // one reminder a minute later
+  } else if (!t.total) count = mmss((t.paused != null ? t.paused : now - t.startedAt) / 1000);
+  if (t.paused != null) label += ' \u00b7 paused';
+  setText('timerCount', count); setText('timerLabel', label);
+  const show = { dismiss: !!t.done, pause: !t.done, plus: !!t.total || !!t.done, reset: !t.done, stop: !t.done };
+  $$('#timerCtl button').forEach(b => { b.hidden = !show[b.dataset.t]; });
+  ctl.querySelector('[data-t=pause]').textContent = t.paused != null ? 'Resume' : 'Pause';
+  ctl.hidden = false;
+}
+$('#timerCtl').addEventListener('click', e => {
+  const act = e.target.closest('button')?.dataset.t; if (!act) return;
+  e.stopPropagation(); ensureAudio();
+  ({ dismiss: timerStop, pause: timerPause, plus: timerPlus, reset: timerRestart, stop: timerStop })[act]();
+});
+$('#timerCount').addEventListener('click', e => { e.stopPropagation(); const t = TM(); if (t && t.done) timerStop(); else timerPause(); });
+[['1 min', 60], ['3 min', 180], ['5 min', 300], ['10 min', 600], ['15 min', 900], ['30 min', 1800], ['1 hour', 3600], ['Stopwatch', 0]].forEach(([label, secs]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+  b.addEventListener('click', () => { setMenu(false); startTimer(secs); });
+  $('#timerChips').append(b);
+});
+$('#startTimer').addEventListener('click', () => {
+  const n = id => Math.max(0, Math.floor(Number($(id).value) || 0));
+  setMenu(false); startTimer(n('#tH') * 3600 + n('#tM') * 60 + n('#tS'));
+});
+
+// ---------- Countdowns to a date and time ----------
+const cdTime = c => new Date(`${c.date}T${c.time || '00:00'}`).getTime();
+function dhms(secs) { const t = Math.max(0, Math.round(secs)), d = Math.floor(t / 86400); return d ? `${d}d ${hms(t % 86400)}` : hms(t); }
+function renderCountdowns() {
+  const sorted = S.countdowns.map((c, i) => ({ ...c, i })).sort((a, b) => cdTime(a) - cdTime(b));
+  $('#countdowns').replaceChildren(...sorted.map(c => {
+    const li = document.createElement('li');
+    const name = document.createElement('strong'); name.textContent = c.name; name.title = c.name;
+    const date = document.createElement('span');
+    const d = new Date(cdTime(c));
+    date.textContent = `${MONTHS[d.getMonth()]} ${d.getDate()}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`;
+    const time = document.createElement('span'); time.textContent = cdTime(c) < Date.now() ? 'Done' : c.time;
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '\u00d7'; del.setAttribute('aria-label', 'Remove ' + c.name);
+    del.addEventListener('click', () => { S.countdowns.splice(c.i, 1); save(); renderCountdowns(); tick(); });
+    li.append(name, date, time, del);
+    return li;
+  }));
+}
+function addCountdown() {
+  const name = $('#cdName').value.trim(), date = $('#cdDate').value, time = $('#cdTime').value || '00:00';
+  if (!name || !date) { (name ? $('#cdDate') : $('#cdName')).focus(); return; }
+  S.countdowns.push({ name, date, time });
+  save(); renderCountdowns(); tick();
+  $('#cdName').value = ''; $('#cdDate').value = '';
+}
+$('#addCountdown').addEventListener('click', addCountdown);
+['#cdName', '#cdDate', '#cdTime'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') addCountdown(); }));
+
 // ---------- Clock ----------
 const pad = n => String(n).padStart(2, '0');
 const hms = s => { const t = Math.max(0, Math.round(s)); return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t % 3600 / 60))}:${pad(t % 60)}`; };
@@ -805,6 +976,7 @@ function tick() {
   const working = day >= 1 && day <= 5 && now >= start && now < end;
   const focusing = !!S.focusState;   // the focus timer takes the workday countdown's spot
   focusTick();
+  timerTick();
   setText('workCount', working && !focusing ? hms((end - now) / 1000) : '');
   setText('workLabel', S.customMessageToggle ? S.customMessageInput : (working && !focusing ? 'Time left in workday' : ''));
   const lunchStart = at(now, S.lunchStart), toLunch = lunchStart - now;
@@ -826,10 +998,20 @@ function tick() {
   setText('eventCount', next ? hms(diff / 1000) : '');
   setText('eventLabel', next ? next.name : '');
 
+  // Soonest countdown; one that just arrived stays up for an hour
+  let cd = null, cdLeft = Infinity;
+  if (S.showCountdowns) for (const c of S.countdowns) {
+    const left = cdTime(c) - now;
+    if (left > -3600e3 && left < cdLeft) { cdLeft = left; cd = c; }
+  }
+  setText('cdCount', cd ? (cdLeft > 0 ? dhms(cdLeft / 1000) : 'NOW') : '');
+  setText('cdLabel', cd ? cd.name : '');
+
   if (S.warnings) {
     if (working) headsUp('end', (end - now) / 1000, ['workCount', 'workLabel']);
     if (working && toLunch > 0) headsUp('lunch', toLunch / 1000, ['lunch']);
     if (next) headsUp('ev' + next.name + next.time, diff / 1000, ['eventCount', 'eventLabel']);
+    if (cd && cdLeft > 0) headsUp('cd' + cd.name + cd.date, cdLeft / 1000, ['cdCount', 'cdLabel']);
   }
   fitFace();
 }
@@ -837,27 +1019,48 @@ function tick() {
 // Shrink the clock if it doesn't fit the screen (short landscape phones, big size settings),
 // or the space left beside/above the open settings panel so you can see your changes.
 function fitFace() {
-  const phone = isPhone(), open = menuOpen();
-  let w = innerWidth - 24, h = innerHeight - 24, top = '';
+  const phone = isPhone(), open = menuOpen(), fw = face.offsetWidth, fh = face.offsetHeight;
+  let w = innerWidth - 24, h = innerHeight - 24, top = '', k;
   if (phone) {
-    // Phone view: the clock sits between the top padding (below the notch) and the bottom padding,
-    // or the top of the settings sheet while it's open, and shrinks to fit that space.
+    // Phone view. Full screen: the clock grows to fill the space between the top and bottom padding.
+    // Top half: it docks under the top padding and stays above the line, leaving room for a
+    // picture-in-picture video. With settings open it sits above the sheet so you can see changes.
     const safe = getComputedStyle($('#safe')), vh = innerHeight / 100;
+    const topHalf = S.phoneLayout === 'top' && !open, fill = !open && !topHalf;
     const y0 = parseFloat(safe.paddingTop) + Number(S.portraitTopPadding) * vh;
     let y1 = open ? innerHeight - $('#menu').offsetHeight - 12
                   : innerHeight - parseFloat(safe.paddingBottom) - Number(S.portraitBottomPadding) * vh;
+    if (topHalf) y1 = Math.min(y1, innerHeight * Number(S.topArea) / 100);
     if (y1 - y0 < 120) y1 = y0 + 120;
-    // Top padding is the exact gap above the clock; it only shrinks if it would run past the bottom.
     h = y1 - y0;
-    const k0 = Math.min(1, w / face.offsetWidth, h / face.offsetHeight);
-    top = (y0 + face.offsetHeight * k0 / 2).toFixed(1) + 'px';
-  } else if (open) w = innerWidth - $('#menu').offsetWidth - 24;
+    k = Math.min(fill ? 2.5 : 1, w / fw, h / fh);
+    top = (fill ? (y0 + y1) / 2 : y0 + fh * k / 2).toFixed(1) + 'px';
+  } else {
+    if (open) w = innerWidth - $('#menu').offsetWidth - 24;
+    k = Math.min(1, w / fw, h / fh);
+  }
   if (face.style.top !== top) face.style.top = top;
-  const k = Math.min(1, w / face.offsetWidth, h / face.offsetHeight);
-  const scale = k < 1 ? Math.max(0.2, k).toFixed(3) : '';
+  const scale = Math.abs(k - 1) < 0.005 ? '' : Math.max(0.2, k).toFixed(3);
   if (face.style.scale !== scale) face.style.scale = scale;
 }
 addEventListener('resize', fitFace);
+
+// Double-tap the clock in phone view to switch between full screen and top half.
+let toastTimer = 0;
+function toast(text) {
+  const t = $('#toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+}
+let lastTap = 0, tapX = 0, tapY = 0;
+$('#stage').addEventListener('pointerup', e => {
+  if (!isPhone() || menuOpen() || e.target.closest('button, #focusCount, #timerCount')) return;
+  const now = Date.now();
+  if (now - lastTap < 350 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 40) {
+    lastTap = 0;
+    set('phoneLayout', S.phoneLayout === 'top' ? 'full' : 'top');
+    toast(S.phoneLayout === 'top' ? 'Top half' : 'Full screen');
+  } else { lastTap = now; tapX = e.clientX; tapY = e.clientY; }
+});
 (function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); })();
 
 // ---------- Desktop view vs phone view ----------
@@ -1031,6 +1234,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'm') setMenu(!menuOpen());
   else if (k === 'p') focusPrimary();
   else if (k === 'r' && F() && F().phase === 'focus') startFocus();
+  else if (k === 't') timerKey();
   else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (F()) stopFocus(); }
 });
 
@@ -1040,7 +1244,7 @@ function wake() {
   clearTimeout(idleTimer); clearTimeout(dimTimer);
   idleTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('idle'); }, 3000);
   if (canWake && S.wakeLock && isPhone() && !wakeSentinel) setWakeLock();
-  if (currentMode() === 'dim' && !F()) dimTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('dimmed'); }, 15000);
+  if (currentMode() === 'dim' && !F() && !TM()) dimTimer = setTimeout(() => { if (!menuOpen()) body.classList.add('dimmed'); }, 15000);
 }
 ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (S.sound) ensureAudio(); }, { passive: true }));
@@ -1049,13 +1253,33 @@ function wake() {
 $$('.ver').forEach(el => { el.textContent = 'v' + VERSION; });
 if (S.focusState && S.focusState.endsAt && Date.now() - S.focusState.endsAt > 3600e3) S.focusState = null; // stale timer from hours ago
 body.classList.toggle('focusing', !!S.focusState);
+if (S.timerState && S.timerState.done && Date.now() - S.timerState.doneAt > 12 * 3600e3) S.timerState = null; // forgotten alarm
 setView();
 fillControls();
 renderEvents();
+renderCountdowns();
 showTab(S.tab);
 applySettings();
 save();
 wake();
+</script>
+<script>
+// Offline support is independent of the clock and never reloads an active timer.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      const check = () => registration.update().catch(() => {});
+      window.addEventListener('online', check);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+      if (navigator.onLine) check();
+    } catch (error) {
+      console.warn('Clockthing offline setup unavailable:', error);
+    }
+  }, { once: true });
+}
 </script>
 </body>
 </html>
